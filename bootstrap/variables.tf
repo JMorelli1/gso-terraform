@@ -45,5 +45,5 @@ variable "labels" {
 variable "terraform_deployer_roles" {
   description = "Non-primitive project roles required only by the GitHub Actions apply identity to manage this small foundation."
   type        = set(string)
-  default = []
+  default     = []
 }

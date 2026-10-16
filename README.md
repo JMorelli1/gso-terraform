@@ -24,16 +24,18 @@ For the one-time bootstrap, the user running the module needs narrowly scoped ad
 
 ## One-time bootstrap
 
-1. Make the state bucket and OIDC identities using local state for this one run.
+1. One the first run with no pre-existing state comment out the contents of the `backend.tf` file. This allows terraform to create a fresh local statefile.
+
+2. Make the state bucket and OIDC identities using local state for this one run.
 
    ```sh
-   terraform -chdir=bootstrap init -backend=false
+   terraform -chdir=bootstrap init
    terraform -chdir=bootstrap fmt
    terraform -chdir=bootstrap validate
    terraform -chdir=bootstrap apply
    ```
 
-2. Move the bootstrap state into the new bucket. This is safe to rerun if Terraform asks to reconfigure.
+3. Uncomment the contents of the `backend.tf` file. Move the bootstrap state into the new bucket. Copy the provided backend template locally, then migrate.
 
    ```sh
    terraform -chdir=bootstrap init -migrate-state \
@@ -41,7 +43,7 @@ For the one-time bootstrap, the user running the module needs narrowly scoped ad
      -backend-config="prefix=terraform/bootstrap"
    ```
 
-3. Record the bootstrap outputs for the GitHub setup below.
+4. Record the bootstrap outputs for the GitHub setup below.
 
    ```sh
    terraform -chdir=bootstrap output
