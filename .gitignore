@@ -23,3 +23,6 @@ gcp-key.json
 .DS_Store
 .idea/
 .vscode/
+
+# GitHub Actions credentials files.
+gha-creds-*.json
