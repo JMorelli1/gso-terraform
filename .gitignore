@@ -1,0 +1,25 @@
+# Terraform working files and state can contain infrastructure metadata.
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Local variable files may contain project-specific values.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Never commit common local credential or service-account key files.
+credentials.json
+service-account-key.json
+gcp-key.json
+*.pem
+*.key
+*.p12
+
+# Editor and operating-system files.
+.DS_Store
+.idea/
+.vscode/

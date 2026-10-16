@@ -1,0 +1,62 @@
+name: Terraform plan
+
+on:
+  pull_request:
+    paths:
+      - "bootstrap/**"
+      - "infra/**"
+      - ".github/workflows/terraform-*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  plan-infra:
+    name: Format, validate, and plan foundation
+    # Do not issue an OIDC token to untrusted fork code that could read remote state.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # This identity can read state only. The plan intentionally does not refresh or lock state.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.5
+          terraform_wrapper: false
+
+      - name: Check formatting in both Terraform roots
+        run: terraform fmt -check -recursive
+
+      - name: Initialize bootstrap without a backend for validation
+        run: terraform -chdir=bootstrap init -backend=false
+
+      - name: Validate bootstrap
+        run: terraform -chdir=bootstrap validate
+
+      - name: Initialize infrastructure without a backend for validation
+        run: terraform -chdir=infra init -backend=false
+
+      - name: Validate infrastructure
+        run: terraform -chdir=infra validate
+
+      - name: Authenticate as the read-only plan identity
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_PLAN_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_PLAN_SERVICE_ACCOUNT }}
+
+      - name: Initialize remote state
+        run: terraform -chdir=infra init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="prefix=terraform/infra"
+
+      - name: Plan without refresh or state locking
+        run: terraform -chdir=infra plan -refresh=false -lock=false -var="project_id=${{ vars.GCP_PROJECT_ID }}" -var="region=${{ vars.GCP_REGION }}" -var="uploads_bucket_name=${{ vars.GCP_UPLOADS_BUCKET }}"

@@ -1,0 +1,24 @@
+output "state_bucket_name" {
+  description = "Use this value as the GCS backend bucket in both Terraform roots and GitHub variables."
+  value       = google_storage_bucket.terraform_state.name
+}
+
+output "github_plan_workload_identity_provider" {
+  description = "Full provider resource name for the pull-request workflow."
+  value       = google_iam_workload_identity_pool_provider.github_plan.name
+}
+
+output "github_deploy_workload_identity_provider" {
+  description = "Full provider resource name for the protected apply workflow."
+  value       = google_iam_workload_identity_pool_provider.github_deploy.name
+}
+
+output "github_plan_service_account" {
+  description = "Service account email used only for non-refreshing pull-request plans."
+  value       = google_service_account.terraform_plan.email
+}
+
+output "github_deployer_service_account" {
+  description = "Service account email used only by protected deployment runs."
+  value       = google_service_account.terraform_deployer.email
+}
