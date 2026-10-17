@@ -54,7 +54,6 @@ variable "labels" {
   type        = map(string)
   default = {
     application = "gso"
-    environment = "foundation"
     managed_by  = "terraform"
   }
 }

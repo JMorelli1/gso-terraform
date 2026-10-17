@@ -1,5 +1,6 @@
-// This file is an example tfvars. This will not be used by the github action pipelines which should use environment variables instead. This is for local development only.
-project_id          = "replace-with-gcp-project-id"
+# This file is an example tfvars. This will not be used by the github action pipelines which should use environment variables instead.
+# This is for local development only.
+project_id          = "gso-analytics-platform"
 environment         = "dev"
 region              = "us-east1"
 uploads_bucket_name = "gso-bucket-uploads"
