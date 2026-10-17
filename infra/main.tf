@@ -162,6 +162,12 @@ resource "google_project_iam_member" "airbyte_job_user" {
 # }
 
 # Airbyte can read from the manual uploads bucket, but cannot write to it.
+resource "google_storage_bucket_iam_member" "airbyte_ingestion_reader" {
+  bucket = google_storage_bucket.gso-bucket-ingestion.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.airbyte_reader.email}"
+}
+
 resource "google_storage_bucket_iam_member" "airbyte_upload_reader" {
   bucket = google_storage_bucket.manual_uploads.name
   role   = "roles/storage.objectViewer"
