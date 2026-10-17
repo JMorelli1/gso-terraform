@@ -45,7 +45,6 @@ jobs:
     # Forks receive local checks only; cloud-backed fork plans are out of scope.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    environment: ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'development' }}
     permissions:
       contents: read
       id-token: write
