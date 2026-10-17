@@ -102,8 +102,8 @@ resource "google_iam_workload_identity_pool_provider" "github_plan" {
 resource "google_iam_workload_identity_pool" "github_deploy" {
   project                   = var.project_id
   workload_identity_pool_id = "gso-github-deploy"
-  display_name              = "GSO GitHub protected deployments"
-  description               = "OIDC federation for protected deployment runs from the configured GitHub repository."
+  display_name              = "GSO GitHub deployments"
+  description               = "OIDC federation for deployment runs from the configured GitHub repository."
 }
 
 resource "google_iam_workload_identity_pool_provider" "github_deploy" {
@@ -141,7 +141,7 @@ resource "google_service_account_iam_member" "deployer_workload_identity_user" {
   depends_on = [google_iam_workload_identity_pool_provider.github_deploy]
 }
 
-# Pull-request plans use the existing state but do not refresh or write it.
+# Plans read state; separate permissions below allow resource refresh and locking.
 resource "google_storage_bucket_iam_member" "plan_state_reader" {
   bucket = google_storage_bucket.terraform_state.name
   role   = "roles/storage.objectViewer"

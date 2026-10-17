@@ -4,7 +4,7 @@ output "state_bucket_name" {
 }
 
 output "github_plan_workload_identity_provider" {
-  description = "Full provider resource name for the pull-request workflow."
+  description = "Full provider resource name for pull-request and deployment plans."
   value       = google_iam_workload_identity_pool_provider.github_plan.name
 }
 
@@ -14,7 +14,7 @@ output "github_deploy_workload_identity_provider" {
 }
 
 output "github_plan_service_account" {
-  description = "Service account email used only for non-refreshing pull-request plans."
+  description = "Service account email used for refreshed plans and state locking, without resource-write access."
   value       = google_service_account.terraform_plan.email
 }
 
