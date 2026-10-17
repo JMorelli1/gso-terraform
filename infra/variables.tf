@@ -41,7 +41,7 @@ variable "uploads_bucket_name" {
 variable "raw_table_expiration_days" {
   description = "Default retention for newly created raw tables. Set 0 only when raw data must not expire automatically."
   type        = number
-  default     = 180
+  default     = 60
 
   validation {
     condition     = var.raw_table_expiration_days >= 0

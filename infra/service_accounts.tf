@@ -3,8 +3,8 @@
 #############################################################
 
 module "service_accounts" {
-  source     = "../modules/service_accounts"
-  project_id = var.project_id
+  source      = "../modules/service_accounts"
+  project_id  = var.project_id
   environment = var.environment
 
   accounts = {
