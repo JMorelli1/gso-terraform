@@ -11,15 +11,9 @@ variable "environment" {
 }
 
 variable "region" {
-  description = "Default GCP region for future regional resources."
+  description = "Shared GCP region for buckets, BigQuery datasets, and other regional resources."
   type        = string
   default     = "us-east1"
-}
-
-variable "bigquery_location" {
-  description = "BigQuery dataset location. Keep data-processing resources in this location later."
-  type        = string
-  default     = "US"
 }
 
 variable "ingestion_bucket_name" {
@@ -33,12 +27,6 @@ variable "ingestion_bucket_name" {
   }
 }
 
-variable "ingestion_bucket_location" {
-  description = "Location of the ingestion bucket. Must match the existing bucket when importing."
-  type        = string
-  default     = "us-east1"
-}
-
 variable "uploads_bucket_name" {
   description = "Base name for the manual uploads and backups bucket. Terraform appends -<environment>."
   type        = string
@@ -48,12 +36,6 @@ variable "uploads_bucket_name" {
     condition     = can(regex("^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$", var.uploads_bucket_name))
     error_message = "uploads_bucket_name must be a valid, globally unique lowercase GCS bucket name."
   }
-}
-
-variable "uploads_bucket_location" {
-  description = "Cloud Storage location for manual uploads and backups. Use US by default to match BigQuery."
-  type        = string
-  default     = "US"
 }
 
 variable "raw_table_expiration_days" {

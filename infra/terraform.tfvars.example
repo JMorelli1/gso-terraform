@@ -1,10 +1,9 @@
+// This file is an example tfvars. This will not be used by the github action pipelines which should use environment variables instead. This is for local development only.
 project_id          = "replace-with-gcp-project-id"
 environment         = "dev"
 region              = "us-east1"
-bigquery_location   = "US"
 uploads_bucket_name = "gso-bucket-uploads"
 ingestion_bucket_name = "gso-bucket-ingestion"
-ingestion_bucket_location = "us-east1"
 
 # This is intentionally finite for a student project. Set to 0 only after reviewing cost and retention needs.
 raw_table_expiration_days = 60

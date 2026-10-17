@@ -27,7 +27,7 @@ resource "google_project_service" "required" {
 #   dataset_id                 = "gso_bigquery_raw_${var.environment}"
 #   friendly_name              = "GSO raw source data"
 #   description                = "Landing area for unfiltered data from local Airbyte and managed file loads."
-#   location                   = var.bigquery_location
+#   location                   = var.region
 #   delete_contents_on_destroy = false
 #   labels                     = local.common_labels
 
@@ -41,7 +41,7 @@ resource "google_project_service" "required" {
 #   dataset_id                 = "gso_bigquery_reporting_${var.environment}"
 #   friendly_name              = "GSO curated reporting data - ${var.environment}  "
 #   description                = "Curated tables and views for the future application and dashboards."
-#   location                   = var.bigquery_location
+#   location                   = var.region
 #   delete_contents_on_destroy = false
 #   labels                     = local.common_labels
 
@@ -51,7 +51,7 @@ resource "google_project_service" "required" {
 resource "google_storage_bucket" "gso-bucket-ingestion" {
   name                        = "${var.ingestion_bucket_name}-${var.environment}"
   project                     = var.project_id
-  location                    = var.ingestion_bucket_location
+  location                    = var.region
   storage_class               = "STANDARD"
   force_destroy               = false
   uniform_bucket_level_access = true
@@ -87,7 +87,7 @@ resource "google_storage_bucket" "gso-bucket-ingestion" {
 resource "google_storage_bucket" "manual_uploads" {
   name                        = "${var.uploads_bucket_name}-${var.environment}"
   project                     = var.project_id
-  location                    = var.uploads_bucket_location
+  location                    = var.region
   storage_class               = "STANDARD"
   force_destroy               = false
   uniform_bucket_level_access = true
@@ -153,12 +153,13 @@ resource "google_project_iam_member" "airbyte_job_user" {
   member  = "serviceAccount:${google_service_account.airbyte_ingestion.email}"
 }
 
-resource "google_bigquery_dataset_iam_member" "airbyte_raw_editor" {
-  project    = var.project_id
-  dataset_id = google_bigquery_dataset.gso_dataset.dataset_id
-  role       = "roles/bigquery.dataEditor"
-  member     = "serviceAccount:${google_service_account.airbyte_ingestion.email}"
-}
+# Commented out till we agree on the datasets.
+# resource "google_bigquery_dataset_iam_member" "airbyte_raw_editor" {
+#   project    = var.project_id
+#   dataset_id = google_bigquery_dataset.gso_dataset.dataset_id
+#   role       = "roles/bigquery.dataEditor"
+#   member     = "serviceAccount:${google_service_account.airbyte_ingestion.email}"
+# }
 
 # Airbyte can read from the manual uploads bucket, but cannot write to it.
 resource "google_storage_bucket_iam_member" "airbyte_upload_reader" {
@@ -174,12 +175,13 @@ resource "google_project_iam_member" "app_job_user" {
   member  = "serviceAccount:${google_service_account.app_runtime.email}"
 }
 
-resource "google_bigquery_dataset_iam_member" "app_reporting_viewer" {
-  project    = var.project_id
-  dataset_id = google_bigquery_dataset.reporting.dataset_id
-  role       = "roles/bigquery.dataViewer"
-  member     = "serviceAccount:${google_service_account.app_runtime.email}"
-}
+# Commented out till we agree on the datasets.
+# resource "google_bigquery_dataset_iam_member" "app_reporting_viewer" {
+#   project    = var.project_id
+#   dataset_id = google_bigquery_dataset.reporting.dataset_id
+#   role       = "roles/bigquery.dataViewer"
+#   member     = "serviceAccount:${google_service_account.app_runtime.email}"
+# }
 
 # Object permissions are bucket-scoped; no public principal is ever added.
 resource "google_storage_bucket_iam_member" "app_upload_creator" {
