@@ -11,59 +11,67 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
 
+concurrency:
+  group: terraform-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  plan-infra:
-    name: Format, validate, and plan foundation
-    # Do not issue an OIDC token to untrusted fork code that could read remote state.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+  validate:
+    name: Format and validate
     runs-on: ubuntu-latest
-    # This identity can read state only. The plan intentionally does not refresh or lock state.
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v4
-
-      - name: Generate Terraform variables
-        uses: ./.github/actions/terraform-vars
-        with:
-          configuration-variables: ${{ toJSON(vars) }}
-          environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
-
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.5
           terraform_wrapper: false
-
-      - name: Check formatting in both Terraform roots
+      - name: Check formatting
         run: terraform fmt -check -recursive
+      - name: Validate both Terraform roots without remote state
+        run: |
+          terraform -chdir=bootstrap init -backend=false -lockfile=readonly
+          terraform -chdir=bootstrap validate
+          terraform -chdir=infra init -backend=false -lockfile=readonly
+          terraform -chdir=infra validate
 
-      - name: Initialize bootstrap without a backend for validation
-        run: terraform -chdir=bootstrap init -backend=false
-
-      - name: Validate bootstrap
-        run: terraform -chdir=bootstrap validate
-
-      - name: Initialize infrastructure without a backend for validation
-        run: terraform -chdir=infra init -backend=false
-
-      - name: Validate infrastructure
-        run: terraform -chdir=infra validate
-
-      - name: Authenticate as the read-only plan identity
+  plan-infra:
+    name: Plan ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'development' }}
+    needs: validate
+    # Forks receive local checks only; cloud-backed fork plans are out of scope.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'development' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TERRAFORM_ENVIRONMENT: ${{ (github.base_ref || github.ref_name) == 'main' && 'prod' || 'dev' }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Terraform variables
+        uses: ./.github/actions/terraform-vars
+        with:
+          configuration-variables: ${{ toJSON(vars) }}
+          environment: ${{ env.TERRAFORM_ENVIRONMENT }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.5
+          terraform_wrapper: false
+      - name: Authenticate with resource-read and state-lock permissions
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_PLAN_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_PLAN_SERVICE_ACCOUNT }}
-
       - name: Initialize remote state
-        run: terraform -chdir=infra init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="prefix=infra/${{ github.ref_name == 'main' && 'prod' || 'dev' }}"
-
-      - name: Plan without refresh or state locking
-        run: terraform -chdir=infra plan -refresh=false -lock=false
+        run: |
+          terraform -chdir=infra init -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="prefix=infra/$TERRAFORM_ENVIRONMENT"
+      - name: Plan with refresh and state locking
+        run: terraform -chdir=infra plan -input=false -lock-timeout=5m -no-color
