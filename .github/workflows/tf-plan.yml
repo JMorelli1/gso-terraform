@@ -5,7 +5,8 @@ on:
     paths:
       - "bootstrap/**"
       - "infra/**"
-      - ".github/workflows/terraform-*.yml"
+      - ".github/workflows/tf-*.yml"
+      - ".github/actions/terraform-vars/**"
   workflow_dispatch:
 
 permissions:
@@ -28,6 +29,12 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Generate Terraform variables
+        uses: ./.github/actions/terraform-vars
+        with:
+          configuration-variables: ${{ toJSON(vars) }}
+          environment: ${{ github.ref_name == 'main' && 'prod' || 'dev' }}
 
       - uses: hashicorp/setup-terraform@v3
         with:
@@ -59,4 +66,4 @@ jobs:
         run: terraform -chdir=infra init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" -backend-config="prefix=infra/${{ github.ref_name == 'main' && 'prod' || 'dev' }}"
 
       - name: Plan without refresh or state locking
-        run: terraform -chdir=infra plan -refresh=false -lock=false -var="project_id=${{ vars.GCP_PROJECT_ID }}" -var="region=${{ vars.GCP_REGION }}" -var="uploads_bucket_name=${{ vars.GCP_UPLOADS_BUCKET }}"
+        run: terraform -chdir=infra plan -refresh=false -lock=false

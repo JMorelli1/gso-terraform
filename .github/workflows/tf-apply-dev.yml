@@ -28,6 +28,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Generate Terraform variables
+        uses: ./.github/actions/terraform-vars
+        with:
+          configuration-variables: ${{ toJSON(vars) }}
+          environment: dev
+
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.8.5
@@ -49,7 +55,7 @@ jobs:
         run: terraform -chdir=infra validate
 
       - name: Create reviewed apply plan
-        run: terraform -chdir=infra plan -out=tfplan -var="project_id=${{ vars.GCP_PROJECT_ID }}" -var="region=${{ vars.GCP_REGION }}" -var="uploads_bucket_name=${{ vars.GCP_UPLOADS_BUCKET }}"
+        run: terraform -chdir=infra plan -out=tfplan
 
       - name: Apply reviewed plan
         run: terraform -chdir=infra apply -auto-approve tfplan
