@@ -1,0 +1,21 @@
+name: Generate Terraform variables
+description: Write infra/github.auto.tfvars.json from GitHub configuration variables
+
+inputs:
+  configuration-variables:
+    description: GitHub variables as JSON; pass toJSON(vars) from the calling workflow
+    required: true
+  environment:
+    description: Terraform environment suffix (dev or prod)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Generate Terraform variable file
+      shell: bash
+      env:
+        ACTION_DIRECTORY: ${{ github.action_path }}
+        GITHUB_CONFIG_VARIABLES: ${{ inputs.configuration-variables }}
+        TERRAFORM_ENVIRONMENT: ${{ inputs.environment }}
+      run: python3 "$ACTION_DIRECTORY/generate_tfvars.py"

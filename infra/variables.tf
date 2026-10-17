@@ -1,0 +1,59 @@
+variable "project_id" {
+  description = "Existing Google Cloud project ID that will contain the data foundation."
+  type        = string
+  nullable    = false
+}
+
+variable "environment" {
+  description = "Environment name for this deployment. Used in resource names and labels."
+  type        = string
+  nullable    = false
+}
+
+variable "region" {
+  description = "Shared GCP region for buckets, BigQuery datasets, and other regional resources."
+  type        = string
+  default     = "us-east1"
+}
+
+variable "ingestion_bucket_name" {
+  description = "Base name for the ingestion bucket. Terraform appends -<environment>."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$", var.ingestion_bucket_name))
+    error_message = "ingestion_bucket_name must be a valid, globally unique lowercase GCS bucket name."
+  }
+}
+
+variable "uploads_bucket_name" {
+  description = "Base name for the manual uploads and backups bucket. Terraform appends -<environment>."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$", var.uploads_bucket_name))
+    error_message = "uploads_bucket_name must be a valid, globally unique lowercase GCS bucket name."
+  }
+}
+
+variable "raw_table_expiration_days" {
+  description = "Default retention for newly created raw tables. Set 0 only when raw data must not expire automatically."
+  type        = number
+  default     = 60
+
+  validation {
+    condition     = var.raw_table_expiration_days >= 0
+    error_message = "raw_table_expiration_days must be zero or a positive number."
+  }
+}
+
+variable "labels" {
+  description = "Extra labels applied to supported resources."
+  type        = map(string)
+  default = {
+    application = "gso"
+    managed_by  = "terraform"
+  }
+}

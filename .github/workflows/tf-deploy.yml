@@ -1,0 +1,74 @@
+name: Terraform deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: GitHub configuration environment (development or production)
+        required: true
+        type: choice
+        options:
+          - development
+          - production
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+# Serialize plan and apply together for each environment.
+concurrency:
+  group: terraform-deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Plan and apply ${{ inputs.environment }}
+    if: >-
+      (inputs.environment == 'development' && github.ref == 'refs/heads/develop') ||
+      (inputs.environment == 'production' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    # Configure these environments without required reviewers.
+    environment: ${{ inputs.environment }}
+    env:
+      TERRAFORM_ENVIRONMENT: ${{ inputs.environment == 'production' && 'prod' || 'dev' }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Terraform variables
+        uses: ./.github/actions/terraform-vars
+        with:
+          configuration-variables: ${{ toJSON(vars) }}
+          environment: ${{ env.TERRAFORM_ENVIRONMENT }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.8.5
+          terraform_wrapper: false
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+      - name: Authenticate with resource-read and state-lock permissions
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_PLAN_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_PLAN_SERVICE_ACCOUNT }}
+      - name: Initialize remote state
+        run: |
+          terraform -chdir=infra init -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="prefix=infra/$TERRAFORM_ENVIRONMENT"
+      - name: Validate configuration
+        run: terraform -chdir=infra validate
+      - name: Create saved plan with refresh and state locking
+        run: terraform -chdir=infra plan -input=false -lock-timeout=5m -no-color -out=tfplan
+      - name: Show saved plan
+        run: terraform -chdir=infra show -no-color tfplan
+      - name: Authenticate as the deployment identity
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_DEPLOY_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Apply the saved plan with state locking
+        run: terraform -chdir=infra apply -input=false -lock-timeout=5m tfplan
