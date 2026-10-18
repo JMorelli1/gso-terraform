@@ -1,84 +1,92 @@
-# GSO Terraform foundation
+# GSO Terraform
 
-This repository creates and manages the Google Cloud layer for the GSO class project.
+Terraform configuration for the GSO project's Google Cloud data infrastructure. See [architecture](context/README.md) for resources, identities, and state layout.
 
-## Implemented now
+## Repository structure
 
-- A versioned, private GCS bucket for Terraform remote state.
-- GitHub Actions OIDC federation with separate pull-request plan and protected deployment identities. No downloaded GitHub service-account key is used.
+- `bootstrap/`: Terraform state bucket, GitHub authentication, and plan/deployment permissions.
+- `infra/`: Cloud Storage buckets, BigQuery datasets, service accounts, and resource permissions.
+- `modules/service_accounts/`: reusable [service-account module](modules/service_accounts/README.md).
+- `.github/`: Terraform plan/deployment workflows and shared input generation.
 
-The diagram's local Airbyte to raw BigQuery path and manual-upload bucket are supported. SQL transformations, Firestore job state, Workflows/Scheduler orchestration, Cloud Run, Google OIDC sign-in, load balancing, DNS, and certificates are intentionally later phases.
+## Bootstrap
 
-## Important assumptions
+Bootstrap is managed separately from routine infrastructure deployments. It creates the state bucket and uses OpenID Connect (OIDC) federation to let GitHub Actions authenticate without service-account keys.
 
-- Bucket names are global. Pick names that no other GCS customer has taken.
+For initial setup, create `bootstrap/terraform.tfvars` with `project_id`, `state_bucket_name`, and `github_repository` (`OWNER/REPOSITORY`). The optional `region` defaults to `us-east1`. The operator needs permissions to enable APIs and manage storage, service accounts, federation, custom roles, and project IAM.
 
-## Prerequisites
+The first run requires local state with the backend block temporarily disabled; after creating the bucket, restore the block and migrate state into it. For an existing installation, use its existing backend bucket and prefix.
 
-- Terraform `>= 1.8, < 2.0` (the workflows use 1.8.5).
-- Google Cloud CLI authenticated for application-default credentials: `gcloud auth application-default login`.
-- A GitHub repository where you can create repository variables and a protected Environment.
-- A billing account attached to the GCP project. Enabling APIs and creating resources commonly requires one, even where a free allowance may apply.
+For bootstrap updates, initialize that backend, then run:
 
-For the one-time bootstrap, the user running the module needs narrowly scoped administrative capability equivalent to Service Usage Admin, Storage Admin, Service Account Admin, Workload Identity Pool Admin, and Project IAM Admin in the target project. Bootstrap grants the GitHub deployer only non-primitive roles needed to manage this foundation; see the permissions table below.
+```sh
+terraform -chdir=bootstrap plan -var-file=deployer-roles.tfvars -out=bootstrap.tfplan
+# Review the plan before applying.
+terraform -chdir=bootstrap apply bootstrap.tfplan
+terraform -chdir=bootstrap output
+```
 
-## One-time bootstrap
+Always include `deployer-roles.tfvars` when planning bootstrap; it supplies the deployment identity's project roles.
 
-1. One the first run with no pre-existing state comment out the contents of the `backend.tf` file. This allows terraform to create a fresh local statefile.
+## GitHub configuration
 
-2. Make the state bucket and OIDC identities using local state for this one run.
-
-   ```sh
-   terraform -chdir=bootstrap init
-   terraform -chdir=bootstrap fmt
-   terraform -chdir=bootstrap validate
-   terraform -chdir=bootstrap apply
-   ```
-
-3. Uncomment the contents of the `backend.tf` file. Move the bootstrap state into the new bucket. Copy the provided backend template locally, then migrate.
-
-   ```sh
-   terraform -chdir=bootstrap init -migrate-state \
-     -backend-config="bucket=YOUR_STATE_BUCKET" \
-     -backend-config="prefix=terraform/bootstrap"
-   ```
-
-4. Record the bootstrap outputs for the GitHub setup below.
-
-   ```sh
-   terraform -chdir=bootstrap output
-   ```
-
-Terraform state, local `.tfvars`, plans, and credential/key files are ignored. Do not add any of them to Git.
-
-## GitHub Actions setup
-
-Create these **repository variables** (they are identifiers, not secrets):
+Set these Actions configuration variables at repository level, with environment overrides where needed:
 
 | Variable | Value |
 | --- | --- |
-| `GCP_PROJECT_ID` | Target GCP project ID |
-| `GCP_REGION` | Normally `us-east1` |
-| `GCP_UPLOADS_BUCKET` | The globally unique upload-bucket name from `infra/terraform.tfvars` |
-| `TF_STATE_BUCKET` | `state_bucket_name` bootstrap output |
-| `GCP_PLAN_WIF_PROVIDER` | `github_plan_workload_identity_provider` bootstrap output |
-| `GCP_PLAN_SERVICE_ACCOUNT` | `github_plan_service_account` bootstrap output |
-| `GCP_DEPLOY_WIF_PROVIDER` | `github_deploy_workload_identity_provider` bootstrap output |
-| `GCP_DEPLOY_SERVICE_ACCOUNT` | `github_deployer_service_account` bootstrap output |
+| `GCP_PROJECT_ID` | Google Cloud project ID |
+| `GCP_REGION` | Optional; defaults to `us-east1` |
+| `GCP_INGESTION_BUCKET` | Ingestion bucket base name |
+| `GCP_UPLOADS_BUCKET` | Manual-upload bucket base name |
+| `TF_STATE_BUCKET` | Bootstrap output `state_bucket_name` |
+| `GCP_PLAN_WIF_PROVIDER` | Bootstrap output `github_plan_workload_identity_provider` |
+| `GCP_PLAN_SERVICE_ACCOUNT` | Bootstrap output `github_plan_service_account` |
+| `GCP_DEPLOY_WIF_PROVIDER` | Bootstrap output `github_deploy_workload_identity_provider` |
+| `GCP_DEPLOY_SERVICE_ACCOUNT` | Bootstrap output `github_deployer_service_account` |
 
-Pull requests from this repository run formatting, validation, and a credentialed but non-refreshing/non-locking plan using the read-only plan identity. Fork pull requests deliberately skip the job so untrusted code cannot receive an OIDC token that reads remote state. A protected, manually dispatched apply can run only from `main`, only after selecting `apply`, and only through the `production` Environment. The GCP deploy provider independently checks the repository, branch, and Environment claim.
+Data-bucket names receive a `-dev` or `-prod` suffix; supply base names without it. `TF_STATE_BUCKET` is the full state-bucket name.
 
-The workflows do not use GitHub Secrets because none of these values are credentials. Authentication is short-lived OIDC federation.
+Create GitHub environments `development` and `production` without required reviewers. Their branch policies must allow PR refs for plans and the matching deployment branch below.
 
-## Permissions summary
+## Plan and deploy
 
-| Identity | Access granted now | Why |
-| --- | --- | --- |
-| GitHub plan | Read state objects only | Produces a non-refreshing PR plan without the ability to write state or deploy. |
-| GitHub deployer | State object administration plus BigQuery, Storage, Service Usage, Service Account, and Project IAM administration in this project | Creates and manages the small Terraform foundation. These are non-primitive roles but are intentionally powerful; use only in the protected workflow. |
+| Environment | Deployment branch | Terraform environment | State prefix |
+| --- | --- | --- | --- |
+| `development` | `develop` | `dev` | `infra/dev` |
+| `production` | `main` | `prod` | `infra/prod` |
 
-No Owner, Editor, Viewer, public-storage, or long-lived service-account-key grant is created. The GitHub plan and deploy paths use separate workload identity pools, so a pull-request token cannot impersonate the deployment identity.
+[Terraform plan](.github/workflows/tf-plan.yml) checks formatting and validates both roots for PRs matching its path filters. Same-repository PRs also run an infrastructure plan: a base branch of `main` selects production; all others select development. Manual plans use the selected branch. Fork PRs receive formatting and validation only.
 
-## Cost and teardown cautions
+To deploy, open **Actions → Terraform deployment**, select the matching branch and environment, and run the workflow. It creates and displays a saved plan using the plan identity, switches to the deployment identity, and immediately applies that plan without an approval step.
 
-This is a low-usage design, not a promise of zero cost. No always-on compute, load balancer, scheduler, workflow, or Cloud Run service is created. BigQuery charges can arise from query processing and storage; Cloud Storage can charge for stored data, operations, retrieval, and network use. Current official references: [BigQuery pricing](https://cloud.google.com/bigquery/pricing), [Cloud Storage pricing](https://cloud.google.com/storage/pricing), and [Firestore pricing](https://cloud.google.com/firestore/pricing). Review the pricing calculator, billing account, locations, retention, and external-transfer pattern before each phase.
+Plans refresh live resources and use state locking. Deployment runs are serialized per environment. If a saved plan becomes stale, rerun the deployment.
+
+## Local use
+
+Use Terraform `>= 1.8, < 2.0` (workflows use `1.8.5`) and the Google Cloud CLI. Copy `infra/terraform.tfvars.example` to `infra/terraform.tfvars` and set the project, environment, and bucket base names.
+
+For development:
+
+```sh
+gcloud auth application-default login
+terraform fmt -check -recursive
+terraform -chdir=infra init \
+  -backend-config="bucket=YOUR_STATE_BUCKET" \
+  -backend-config="prefix=infra/dev"
+terraform -chdir=infra validate
+terraform -chdir=infra plan -out=infra.tfplan
+# Review the plan before applying.
+terraform -chdir=infra apply infra.tfplan
+```
+
+For production, use `environment = "prod"` and prefix `infra/prod`. Keep inputs and backend state aligned. Remove any locally generated `infra/github.auto.tfvars.json` before using `terraform.tfvars`, because the generated file takes precedence.
+
+Do not commit state, saved plans, local variable files, or credentials.
+
+## Add an infrastructure input
+
+1. Declare the input and any default in [infra/variables.tf](infra/variables.tf).
+2. Add its GitHub mapping in [generate_tfvars.py](.github/actions/terraform-vars/generate_tfvars.py) and configure the corresponding Actions variable.
+3. Update [terraform.tfvars.example](infra/terraform.tfvars.example) as needed.
+
+Both workflows use the same mapping. Convert non-string inputs to the appropriate Python types before JSON serialization; current mappings handle strings.

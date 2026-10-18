@@ -1,0 +1,97 @@
+locals {
+  common_labels = merge(
+    {
+      application = "gso"
+      component   = "data-foundation"
+      managed_by  = "terraform"
+    },
+    var.labels,
+    {
+      environment = var.environment
+    }
+  )
+}
+
+resource "google_project_service" "required" {
+  for_each = toset([
+    "bigquery.googleapis.com",
+    "iam.googleapis.com",
+    "storage.googleapis.com",
+  ])
+
+  project            = var.project_id
+  service            = each.value
+  disable_on_destroy = false
+}
+
+resource "google_storage_bucket" "gso-bucket-ingestion" {
+  name                        = "${var.ingestion_bucket_name}-${var.environment}"
+  project                     = var.project_id
+  location                    = var.region
+  storage_class               = "STANDARD"
+  force_destroy               = false
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  labels                      = local.common_labels
+
+  versioning {
+    enabled = true
+  }
+
+  # Retain the current object and remove only superseded versions after 30 days.
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+    condition {
+      days_since_noncurrent_time = 30
+    }
+  }
+
+  lifecycle_rule {
+    action {
+      type = "AbortIncompleteMultipartUpload"
+    }
+    condition {
+      age = 7
+    }
+  }
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_storage_bucket" "manual_uploads" {
+  name                        = "${var.uploads_bucket_name}-${var.environment}"
+  project                     = var.project_id
+  location                    = var.region
+  storage_class               = "STANDARD"
+  force_destroy               = false
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  labels                      = local.common_labels
+
+  versioning {
+    enabled = true
+  }
+
+  # Retain the current object and remove only superseded versions after 30 days.
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+    condition {
+      days_since_noncurrent_time = 30
+    }
+  }
+
+  lifecycle_rule {
+    action {
+      type = "AbortIncompleteMultipartUpload"
+    }
+    condition {
+      age = 7
+    }
+  }
+
+  depends_on = [google_project_service.required]
+}
