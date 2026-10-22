@@ -17,6 +17,8 @@ resource "google_project_service" "required" {
     "bigquery.googleapis.com",
     "iam.googleapis.com",
     "storage.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+    "iamcredentials.googleapis.com",
   ])
 
   project            = var.project_id
