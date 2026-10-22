@@ -8,6 +8,11 @@ variable "environment" {
   description = "Environment name for this deployment. Used in resource names and labels."
   type        = string
   nullable    = false
+
+  validation {
+    condition     = contains(["dev", "prod"], var.environment)
+    error_message = "Dataform CI / CD does not support permissions on GitHub refs with this environment!"
+  }
 }
 
 variable "region" {
@@ -56,4 +61,11 @@ variable "labels" {
     application = "gso"
     managed_by  = "terraform"
   }
+}
+
+variable "data_github_repository_id" {
+  description = "ID of the GitHub repository allowed to exchange OIDC tokens. Must be where the repo where data pipelines are stored."
+  type        = string
+  nullable    = false
+  sensitive   = true
 }
