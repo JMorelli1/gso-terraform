@@ -67,5 +67,4 @@ variable "data_github_repository_id" {
   description = "ID of the GitHub repository allowed to exchange OIDC tokens. Must be where the repo where data pipelines are stored."
   type        = string
   nullable    = false
-  sensitive   = true
 }
