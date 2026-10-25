@@ -47,3 +47,9 @@ variable "terraform_deployer_roles" {
   type        = set(string)
   default     = []
 }
+
+variable "terraform_plan_roles" {
+  description = "Non-primitive project roles required only by the GitHub Actions plan identity to read infrastructure metadata and IAM policies for refreshed Terraform plans."
+  type        = set(string)
+  default     = []
+}

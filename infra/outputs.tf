@@ -1,3 +1,18 @@
+output "docker_repository_id" {
+  value       = google_artifact_registry_repository.docker.repository_id
+  description = "Artifact Registry repository for this environment's Docker images."
+}
+
+output "docker_registry_hostname" {
+  value       = "${google_artifact_registry_repository.docker.location}-docker.pkg.dev"
+  description = "Hostname to configure with gcloud auth configure-docker."
+}
+
+output "docker_repository_url" {
+  value       = local.docker_image_prefix
+  description = "Docker image path prefix; append /IMAGE:TAG when tagging and pushing."
+}
+
 output "raw_dataset_id" {
   value       = google_bigquery_dataset.gso_dataset_raw.dataset_id
   description = "Destination dataset for local Airbyte source data."
