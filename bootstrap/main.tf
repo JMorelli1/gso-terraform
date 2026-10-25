@@ -111,7 +111,7 @@ resource "google_iam_workload_identity_pool_provider" "github_deploy" {
   workload_identity_pool_id          = google_iam_workload_identity_pool.github_deploy.workload_identity_pool_id
   workload_identity_pool_provider_id = "github-oidc"
   display_name                       = "GitHub Actions deploy provider"
-  attribute_condition                = "assertion.repository == '${var.github_repository}' && ((assertion.ref == 'refs/heads/develop' && assertion.environment == 'development') || (assertion.ref == 'refs/heads/main' && assertion.environment == 'production'))"
+  attribute_condition                = "assertion.repository == '${var.github_repository}' && ((assertion.ref == 'refs/heads/dev' && assertion.environment == 'development') || (assertion.ref == 'refs/heads/main' && assertion.environment == 'production'))"
 
   attribute_mapping = {
     "google.subject"        = "assertion.sub"

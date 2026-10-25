@@ -29,7 +29,7 @@ The `region` input defaults to `us-east1` and sets bucket and dataset locations.
 | Airbyte bucket reader | Reads objects in both ingestion and manual-upload buckets. |
 | Application runtime | Creates BigQuery jobs, reads reporting data, and creates/reads manual-upload objects. |
 
-GitHub uses separate Workload Identity Federation pools and service accounts for planning and deployment. Deployment authentication requires the configured repository and either `develop` with `development` or `main` with `production`.
+GitHub uses separate Workload Identity Federation pools and service accounts for planning and deployment. Deployment authentication requires the configured repository and either `dev` with `development` or `main` with `production`.
 
 Application and Airbyte service-account IDs receive an environment suffix through the [service-account module](../modules/service_accounts/README.md). Dataset and bucket permissions are managed in `infra/service_accounts.tf`.
 
