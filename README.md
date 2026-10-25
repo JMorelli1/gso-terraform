@@ -52,7 +52,7 @@ Create GitHub environments `development` and `production` without required revie
 
 | Environment | Deployment branch | Terraform environment | State prefix |
 | --- | --- | --- | --- |
-| `development` | `develop` | `dev` | `infra/dev` |
+| `development` | `dev` | `dev` | `infra/dev` |
 | `production` | `main` | `prod` | `infra/prod` |
 
 [Terraform plan](.github/workflows/tf-plan.yml) checks formatting and validates both roots for PRs matching its path filters. Same-repository PRs also run an infrastructure plan: a base branch of `main` selects production; all others select development. Manual plans use the selected branch. Fork PRs receive formatting and validation only.

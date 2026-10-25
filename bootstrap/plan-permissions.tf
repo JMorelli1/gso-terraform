@@ -5,17 +5,7 @@ resource "google_project_iam_custom_role" "terraform_plan_reader" {
   title       = "GSO Terraform plan reader"
   description = "Read infrastructure metadata and IAM policies for refreshed Terraform plans."
 
-  permissions = [
-    "bigquery.datasets.get",
-    "bigquery.datasets.getIamPolicy",
-    "iam.serviceAccounts.get",
-    "resourcemanager.projects.get",
-    "resourcemanager.projects.getIamPolicy",
-    "serviceusage.services.get",
-    "serviceusage.services.list",
-    "storage.buckets.get",
-    "storage.buckets.getIamPolicy",
-  ]
+  permissions = var.terraform_plan_roles
 
   depends_on = [google_project_service.required]
 }

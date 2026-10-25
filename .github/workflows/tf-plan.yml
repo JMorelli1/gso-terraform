@@ -5,6 +5,7 @@ on:
     paths:
       - "bootstrap/**"
       - "infra/**"
+      - "modules/**"
       - ".github/workflows/tf-*.yml"
       - ".github/actions/terraform-vars/**"
   workflow_dispatch:

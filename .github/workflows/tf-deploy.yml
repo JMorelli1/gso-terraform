@@ -28,7 +28,7 @@ jobs:
   deploy:
     name: Plan and apply ${{ inputs.environment }}
     if: >-
-      (inputs.environment == 'development' && github.ref == 'refs/heads/develop') ||
+      (inputs.environment == 'development' && github.ref == 'refs/heads/dev') ||
       (inputs.environment == 'production' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     # Configure these environments without required reviewers.
