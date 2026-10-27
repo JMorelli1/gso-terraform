@@ -1,3 +1,13 @@
+output "github_bootstrap_workload_identity_provider" {
+  description = "Full provider resource name for the main-branch bootstrap workflow."
+  value       = google_iam_workload_identity_pool_provider.github_bootstrap.name
+}
+
+output "github_bootstrap_service_account" {
+  description = "Service account email used to plan and apply bootstrap updates in GitHub Actions."
+  value       = google_service_account.terraform_bootstrap.email
+}
+
 output "state_bucket_name" {
   description = "Use this value as the GCS backend bucket in both Terraform roots and GitHub variables."
   value       = google_storage_bucket.terraform_state.name
