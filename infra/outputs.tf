@@ -67,7 +67,7 @@ output "application_url" {
   description = "IAP-protected Next.js URL."
 }
 
-output "backend_url" {
-  value       = google_cloud_run_v2_service.backend.uri
-  description = "Backend URL and ID-token audience for authenticated server-side calls."
-}
+# output "backend_url" {
+#   value       = google_cloud_run_v2_service.backend.uri
+#   description = "Backend URL and ID-token audience for authenticated server-side calls."
+# }

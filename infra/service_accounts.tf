@@ -1,3 +1,7 @@
+data "google_project" "current" {
+  project_id = var.project_id
+}
+
 #############################################################
 # General account creation and role permission definitions. #
 #############################################################
@@ -116,28 +120,31 @@ resource "google_bigquery_dataset_iam_member" "dataform_ci_runner" {
 
 # Permit the bootstrap deployment identity to attach only the application's runtime identities.
 resource "google_service_account_iam_member" "application_deployer" {
-  for_each           = toset(["frontend_runtime", "app_runtime"])
+  for_each = toset([
+    "frontend_runtime",
+    # "app_runtime", # Enable when deploying the backend.
+  ])
   service_account_id = module.service_accounts.names[each.key]
   role               = "roles/iam.serviceAccountUser"
   member             = "serviceAccount:gso-tf-deployer@${var.project_id}.iam.gserviceaccount.com"
 }
 
 # Authoritative service-level invocation policies. Review inherited grants too.
-resource "google_cloud_run_v2_service_iam_binding" "backend_invoker" {
-  project  = var.project_id
-  location = var.region
-  name     = google_cloud_run_v2_service.backend.name
-  role     = "roles/run.invoker"
-  members  = [module.service_accounts.members["frontend_runtime"]]
-}
+# resource "google_cloud_run_v2_service_iam_binding" "backend_invoker" {
+#   project  = var.project_id
+#   location = var.region
+#   name     = google_cloud_run_v2_service.backend.name
+#   role     = "roles/run.invoker"
+#   members  = [module.service_accounts.members["frontend_runtime"]]
+# }
 
-# Create the IAP service agent once before applying; see context/cloud-run.md.
+# Create the IAP service agent once before applying.
 resource "google_cloud_run_v2_service_iam_binding" "frontend_iap_invoker" {
   project  = var.project_id
   location = var.region
   name     = google_cloud_run_v2_service.frontend.name
   role     = "roles/run.invoker"
-  members  = ["serviceAccount:service-${var.project_id}@gcp-sa-iap.iam.gserviceaccount.com"]
+  members  = ["serviceAccount:service-${data.google_project.current.number}@gcp-sa-iap.iam.gserviceaccount.com"]
 }
 
 resource "google_iap_web_cloud_run_service_iam_binding" "application_users" {
