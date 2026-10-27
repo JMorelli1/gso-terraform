@@ -1,3 +1,7 @@
+data "google_project" "current" {
+  project_id = var.project_id
+}
+
 #############################################################
 # General account creation and role permission definitions. #
 #############################################################
@@ -8,9 +12,14 @@ module "service_accounts" {
   environment = var.environment
 
   accounts = merge({
+    frontend_runtime = {
+      account_id   = "gso-frontend-runtime"
+      display_name = "GSO frontend runtime"
+      description  = "Serves the dashboard without backend data permissions."
+    }
     app_runtime = {
       account_id    = "gso-app-runtime"
-      display_name  = "GSO future application runtime"
+      display_name  = "GSO backend runtime"
       description   = "Runs application queries and handles manual uploads."
       project_roles = ["roles/bigquery.jobUser"]
     }
@@ -107,4 +116,50 @@ resource "google_bigquery_dataset_iam_member" "dataform_ci_runner" {
   dataset_id = each.key
   role       = "roles/bigquery.dataEditor"
   member     = module.service_accounts.members["dataform_ci_runner"]
+}
+
+# Permit the bootstrap deployment identity to attach only the application's runtime identities.
+resource "google_service_account_iam_member" "application_deployer" {
+  for_each = toset([
+    "frontend_runtime",
+    # "app_runtime", # Enable when deploying the backend.
+  ])
+  service_account_id = module.service_accounts.names[each.key]
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:gso-tf-deployer@${var.project_id}.iam.gserviceaccount.com"
+}
+
+# Authoritative service-level invocation policies. Review inherited grants too.
+# resource "google_cloud_run_v2_service_iam_binding" "backend_invoker" {
+#   project  = var.project_id
+#   location = var.region
+#   name     = google_cloud_run_v2_service.backend.name
+#   role     = "roles/run.invoker"
+#   members  = [module.service_accounts.members["frontend_runtime"]]
+# }
+
+# Create the IAP service agent once before applying.
+resource "google_cloud_run_v2_service_iam_binding" "frontend_iap_invoker" {
+  project  = var.project_id
+  location = var.region
+  name     = google_cloud_run_v2_service.frontend.name
+  role     = "roles/run.invoker"
+  members  = ["serviceAccount:service-${data.google_project.current.number}@gcp-sa-iap.iam.gserviceaccount.com"]
+}
+
+resource "google_iap_web_cloud_run_service_iam_binding" "application_users" {
+  project                = var.project_id
+  location               = var.region
+  cloud_run_service_name = google_cloud_run_v2_service.frontend.name
+  role                   = "roles/iap.httpsResourceAccessor"
+  members = [
+    "user:dunsethsamiam@gmail.com",
+    "user:morellijames12@gmail.com",
+    "user:danielrestrepo429@gmail.com",
+    # "user:", Katalli gmail
+    # "user:" Bryce gmail
+    # Something to look into more. They would need to have a Google Workspace account to manage the IAP access list.
+    # "group:google-group@georgiasymphony.org", 
+  ]
+  depends_on = [google_cloud_run_v2_service_iam_binding.frontend_iap_invoker]
 }

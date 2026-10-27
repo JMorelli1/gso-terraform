@@ -21,6 +21,8 @@ resource "google_project_service" "required" {
     "cloudresourcemanager.googleapis.com",
     "iamcredentials.googleapis.com",
     "sts.googleapis.com",
+    "run.googleapis.com",
+    "iap.googleapis.com",
   ])
 
   project            = var.project_id
