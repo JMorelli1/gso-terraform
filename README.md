@@ -20,13 +20,13 @@ The first run requires local state with the backend block temporarily disabled; 
 For bootstrap updates, initialize that backend, then run:
 
 ```sh
-terraform -chdir=bootstrap plan -var-file=deployer-roles.tfvars -out=bootstrap.tfplan
+terraform -chdir=bootstrap plan -var-file=roles.tfvars -out=bootstrap.tfplan
 # Review the plan before applying.
 terraform -chdir=bootstrap apply bootstrap.tfplan
 terraform -chdir=bootstrap output
 ```
 
-Always include `deployer-roles.tfvars` when planning bootstrap; it supplies the deployment identity's project roles.
+Always include `roles.tfvars` when planning bootstrap; it supplies the deployment identity's project roles.
 
 ## GitHub configuration
 
@@ -47,6 +47,34 @@ Set these Actions configuration variables at repository level, with environment 
 Data-bucket names receive a `-dev` or `-prod` suffix; supply base names without it. `TF_STATE_BUCKET` is the full state-bucket name.
 
 Create GitHub environments `development` and `production` without required reviewers. Their branch policies must allow PR refs for plans and the matching deployment branch below.
+
+## Cloud Run OAuth setup
+
+Terraform attaches your existing OAuth client to each environment's Cloud Run service using `google_iap_settings.frontend_oauth`. Settings are scoped to the service so development and production can share a project without managing the same settings resource. IAP remains enabled and the existing IAM user allowlist in `infra/service_accounts.tf` controls access.
+
+1. In Google Auth Platform, confirm the OAuth client is a **Web application** and the audience is **External** for Gmail users. Add this authorized redirect URI, replacing `CLIENT_ID` with the full client ID:
+
+   ```text
+   https://iap.googleapis.com/v1/oauth/clientIds/CLIENT_ID:handleRedirect
+   ```
+
+2. In GitHub **Settings → Environments**, set these secrets in each environment you deploy (`development` and/or `production`):
+
+   | Secret | Value |
+   | --- | --- |
+   | `IAP_OAUTH_CLIENT_ID` | Full OAuth client ID ending in `.apps.googleusercontent.com` |
+   | `IAP_OAUTH_CLIENT_SECRET` | Corresponding OAuth client secret |
+
+   Both plan and deployment workflows pass these directly as `TF_VAR_` environment variables. They are not written into the generated tfvars file. The same client may be used for both environments, or each may use its own client.
+
+3. Apply the bootstrap update with `roles.tfvars` before planning infrastructure. It adds `iap.webServices.getSettings` to the plan identity. The existing deployment role `roles/iap.admin` permits updating settings. Through Actions, run **Terraform bootstrap** from `main`, review the plan, then run with operation `apply`.
+4. Run **Terraform deployment** for the matching branch/environment. After deployment, open the service URL and sign in as a user listed in `application_users` in `infra/service_accounts.tf`.
+
+For local runs, export `TF_VAR_iap_oauth_client_id` and `TF_VAR_iap_oauth_client_secret` using your secure local secret mechanism before planning. Terraform validates missing or empty inputs. Do not put credentials in committed files or paste the secret into chat.
+
+The pinned Google provider stores the OAuth secret in Terraform state and saved plans. Restrict access to the state bucket and plan files; `sensitive = true` only hides display output. Deployment removes its saved plan after completion. The client itself remains managed in Google Auth Platform; rotate its secret there and update the GitHub secret before deploying again.
+
+See Google's [Cloud Run OAuth setup](https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run#configure_a_custom_oauth_client) and the [provider's IAP settings documentation](https://registry.terraform.io/providers/hashicorp/google/7.21.0/docs/resources/iap_settings).
 
 ## Plan and deploy
 

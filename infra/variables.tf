@@ -1,3 +1,26 @@
+variable "iap_oauth_client_id" {
+  description = "Existing Google Auth Platform Web application OAuth client ID for Cloud Run IAP."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[^[:space:]]+\\.apps\\.googleusercontent\\.com$", var.iap_oauth_client_id))
+    error_message = "Set iap_oauth_client_id to a Google OAuth client ID ending in .apps.googleusercontent.com."
+  }
+}
+
+variable "iap_oauth_client_secret" {
+  description = "OAuth client secret for IAP. Supply through TF_VAR_iap_oauth_client_secret; stored in Terraform state."
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.iap_oauth_client_secret)) > 0
+    error_message = "Set a nonempty iap_oauth_client_secret."
+  }
+}
+
 variable "project_id" {
   description = "Existing Google Cloud project ID that will contain the data foundation."
   type        = string
