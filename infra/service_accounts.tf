@@ -30,12 +30,12 @@ module "service_accounts" {
       display_name  = "gso-dataform-ci-runner"
       description   = "Allow GitHub Actions to execute Dataform pipelines in BigQuery"
       project_roles = ["roles/bigquery.jobUser"]
-    },
+    }
     }, var.environment == "dev" ? {
     image_publisher = {
       account_id   = "gso-image-publisher"
-      display_name = "GSO development image publisher"
-      description  = "Publishes dashboard images from GitHub Actions to the development Docker repository."
+      display_name = "GSO application image publisher"
+      description  = "Publishes application images to gso-docker-dev and promotes recorded digests to gso-docker-prod."
     }
   } : {})
 
