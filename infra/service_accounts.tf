@@ -129,15 +129,6 @@ resource "google_service_account_iam_member" "application_deployer" {
   member             = "serviceAccount:gso-tf-deployer@${var.project_id}.iam.gserviceaccount.com"
 }
 
-# Authoritative service-level invocation policies. Review inherited grants too.
-# resource "google_cloud_run_v2_service_iam_binding" "backend_invoker" {
-#   project  = var.project_id
-#   location = var.region
-#   name     = google_cloud_run_v2_service.backend.name
-#   role     = "roles/run.invoker"
-#   members  = [module.service_accounts.members["frontend_runtime"]]
-# }
-
 # Create the IAP service agent once before applying.
 resource "google_cloud_run_v2_service_iam_binding" "frontend_iap_invoker" {
   project  = var.project_id
