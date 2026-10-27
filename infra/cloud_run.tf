@@ -65,7 +65,7 @@ resource "google_cloud_run_v2_service" "frontend" {
         cpu_idle = true
       }
       ports {
-        container_port = 8080
+        container_port = 3000
       }
       # env {
       #   name  = "BACKEND_URL"
