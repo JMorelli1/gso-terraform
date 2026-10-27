@@ -25,6 +25,12 @@ module "service_accounts" {
       display_name = "gso-airbyte-bucket-reader"
       description  = "Allow Airbyte to read from the ingestion bucket"
     }
+    dataform_ci_runner = {
+      account_id    = "gso-dataform-ci-runner"
+      display_name  = "gso-dataform-ci-runner"
+      description   = "Allow GitHub Actions to execute Dataform pipelines in BigQuery"
+      project_roles = ["roles/bigquery.jobUser"]
+    }
   }
 
   depends_on = [google_project_service.required]
@@ -77,4 +83,22 @@ resource "google_storage_bucket_iam_member" "app_upload_viewer" {
   bucket = google_storage_bucket.manual_uploads.name
   role   = "roles/storage.objectViewer"
   member = module.service_accounts.members["app_runtime"]
+}
+
+locals {
+  analytics_dataset_ids = toset([
+    google_bigquery_dataset.gso_dataset_raw.dataset_id,
+    google_bigquery_dataset.gso_dataset_cleansed.dataset_id,
+    google_bigquery_dataset.gso_dataset_reporting.dataset_id,
+  ])
+}
+
+# Dataform in CI runs can view and edit data in every analytical dataset
+resource "google_bigquery_dataset_iam_member" "dataform_ci_runner" {
+  for_each = local.analytics_dataset_ids
+
+  project    = var.project_id
+  dataset_id = each.key
+  role       = "roles/bigquery.dataEditor"
+  member     = module.service_accounts.members["dataform_ci_runner"]
 }

@@ -5,6 +5,7 @@ environment         = "dev"
 region              = "us-east1"
 uploads_bucket_name = "globally-unique-bucket-name-for-uploads"
 ingestion_bucket_name = "globally-unique-bucket-name-for-ingestion"
+data_github_repository_id = "some-numerical-id" # can be found with the github cli: gh api repos/<NAME>/<REPO> --jq .id
 
 # This is intentionally finite for a student project. Set to 0 only after reviewing cost and retention needs.
 raw_table_expiration_days = 60
