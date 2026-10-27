@@ -36,8 +36,17 @@ jobs:
     env:
       TERRAFORM_ENVIRONMENT: ${{ inputs.environment == 'production' && 'prod' || 'dev' }}
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_iap_oauth_client_id: ${{ secrets.IAP_OAUTH_CLIENT_ID }}
+      TF_VAR_iap_oauth_client_secret: ${{ secrets.IAP_OAUTH_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check IAP credentials
+        shell: bash
+        run: |
+          if [[ -z "${TF_VAR_iap_oauth_client_id//[[:space:]]/}" || -z "${TF_VAR_iap_oauth_client_secret//[[:space:]]/}" ]]; then
+            echo "::error::Set IAP_OAUTH_CLIENT_ID and IAP_OAUTH_CLIENT_SECRET in the selected GitHub environment."
+            exit 1
+          fi
       - name: Generate Terraform variables
         uses: ./.github/actions/terraform-vars
         with:
@@ -72,3 +81,6 @@ jobs:
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       - name: Apply the saved plan with state locking
         run: terraform -chdir=infra apply -input=false -lock-timeout=5m tfplan
+      - name: Remove saved plan
+        if: always()
+        run: rm -f infra/tfplan
