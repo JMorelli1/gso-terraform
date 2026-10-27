@@ -4,6 +4,7 @@ terraform_deployer_roles = [
   "roles/iap.admin",
   "roles/run.admin",
   "roles/iam.serviceAccountAdmin",
+  "roles/iam.workloadIdentityPoolAdmin",
   "roles/resourcemanager.projectIamAdmin",
   "roles/serviceusage.serviceUsageAdmin",
   "roles/storage.admin",
@@ -11,6 +12,7 @@ terraform_deployer_roles = [
 
 terraform_plan_roles = [
   "artifactregistry.repositories.get",
+  "artifactregistry.repositories.getIamPolicy",
   "bigquery.datasets.get",
   "bigquery.datasets.getIamPolicy",
   "iap.webServices.getIamPolicy",
@@ -18,6 +20,8 @@ terraform_plan_roles = [
   "run.services.getIamPolicy",
   "iam.serviceAccounts.get",
   "iam.serviceAccounts.getIamPolicy",
+  "iam.workloadIdentityPools.get",
+  "iam.workloadIdentityPoolProviders.get",
   "resourcemanager.projects.get",
   "resourcemanager.projects.getIamPolicy",
   "serviceusage.services.get",

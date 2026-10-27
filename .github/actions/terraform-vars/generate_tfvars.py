@@ -15,6 +15,7 @@ REQUIRED_VARIABLES = {
     "project_id": "GCP_PROJECT_ID",
     "ingestion_bucket_name": "GCP_INGESTION_BUCKET",
     "uploads_bucket_name": "GCP_UPLOADS_BUCKET",
+    "data_github_repository_id": "DATA_GITHUB_REPOSITORY_ID",
 }
 
 # Optional overrides: omit unset values so defaults in infra/variables.tf apply.
