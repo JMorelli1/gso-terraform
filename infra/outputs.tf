@@ -45,7 +45,12 @@ output "manual_uploads_bucket_name" {
 
 output "app_runtime_service_account" {
   value       = module.service_accounts.emails["app_runtime"]
-  description = "Future Cloud Run/application identity; no runtime service is deployed now."
+  description = "Cloud Run backend identity for BigQuery queries and manual uploads."
+}
+
+output "frontend_runtime_service_account" {
+  value       = module.service_accounts.emails["frontend_runtime"]
+  description = "Cloud Run frontend identity permitted to invoke the backend."
 }
 
 output "airbyte_ingestion_service_account" {
@@ -56,4 +61,13 @@ output "airbyte_ingestion_service_account" {
 output "dataform_ci_runner_service_account" {
   value       = module.service_accounts.emails["dataform_ci_runner"]
   description = "Email of the Dataform GitHub Actions CI runner"
+}
+output "application_url" {
+  value       = google_cloud_run_v2_service.frontend.uri
+  description = "IAP-protected Next.js URL."
+}
+
+output "backend_url" {
+  value       = google_cloud_run_v2_service.backend.uri
+  description = "Backend URL and ID-token audience for authenticated server-side calls."
 }
