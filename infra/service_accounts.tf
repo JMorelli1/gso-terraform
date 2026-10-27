@@ -7,7 +7,7 @@ module "service_accounts" {
   project_id  = var.project_id
   environment = var.environment
 
-  accounts = {
+  accounts = merge({
     app_runtime = {
       account_id    = "gso-app-runtime"
       display_name  = "GSO future application runtime"
@@ -31,7 +31,13 @@ module "service_accounts" {
       description   = "Allow GitHub Actions to execute Dataform pipelines in BigQuery"
       project_roles = ["roles/bigquery.jobUser"]
     }
-  }
+    }, var.environment == "dev" ? {
+    image_publisher = {
+      account_id   = "gso-image-publisher"
+      display_name = "GSO application image publisher"
+      description  = "Publishes application images to gso-docker-dev and promotes recorded digests to gso-docker-prod."
+    }
+  } : {})
 
   depends_on = [google_project_service.required]
 }
