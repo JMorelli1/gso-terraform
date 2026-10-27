@@ -16,6 +16,7 @@ terraform_plan_roles = [
   "bigquery.datasets.get",
   "bigquery.datasets.getIamPolicy",
   "iap.webServices.getIamPolicy",
+  "iap.webServices.getSettings",
   "run.services.get",
   "run.services.getIamPolicy",
   "iam.serviceAccounts.get",

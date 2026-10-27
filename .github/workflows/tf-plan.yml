@@ -43,6 +43,7 @@ jobs:
   plan-infra:
     name: Plan ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'development' }}
     needs: validate
+    environment: ${{ (github.base_ref || github.ref_name) == 'main' && 'production' || 'development' }}
     # Forks receive local checks only; cloud-backed fork plans are out of scope.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -52,8 +53,17 @@ jobs:
     env:
       TERRAFORM_ENVIRONMENT: ${{ (github.base_ref || github.ref_name) == 'main' && 'prod' || 'dev' }}
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_iap_oauth_client_id: ${{ secrets.IAP_OAUTH_CLIENT_ID }}
+      TF_VAR_iap_oauth_client_secret: ${{ secrets.IAP_OAUTH_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check IAP credentials
+        shell: bash
+        run: |
+          if [[ -z "${TF_VAR_iap_oauth_client_id//[[:space:]]/}" || -z "${TF_VAR_iap_oauth_client_secret//[[:space:]]/}" ]]; then
+            echo "::error::Set IAP_OAUTH_CLIENT_ID and IAP_OAUTH_CLIENT_SECRET in the selected GitHub environment."
+            exit 1
+          fi
       - name: Generate Terraform variables
         uses: ./.github/actions/terraform-vars
         with:
