@@ -1,3 +1,13 @@
+output "image_publishing_service_account" {
+  value       = try(module.service_accounts.emails["image_publisher"], null)
+  description = "Development image publisher email for google-github-actions/auth; absent in production."
+}
+
+output "image_publishing_workload_identity_provider" {
+  value       = try(google_iam_workload_identity_pool_provider.image_publishing[0].name, null)
+  description = "Full GitHub OIDC provider resource name for development image publishing; absent in production."
+}
+
 output "docker_repository_id" {
   value       = google_artifact_registry_repository.docker.repository_id
   description = "Artifact Registry repository for this environment's Docker images."
