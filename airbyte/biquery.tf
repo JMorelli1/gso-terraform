@@ -6,9 +6,9 @@ data "airbyte_connector_configuration" "bigquery_config" {
     project_id       = var.gcp_project_id
     dataset_id       = var.gcp_raw_dataset_id
     dataset_location = var.gcp_raw_dataset_location
-  }
-
-  configuration_secrets = {
+    loading_method = {
+      method = "Standard"
+    }
     credentials_json = var.bq_writer_service_account_key_json
   }
 }
