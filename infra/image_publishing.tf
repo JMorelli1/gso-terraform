@@ -93,8 +93,9 @@ resource "google_service_account_iam_member" "frontend_image_deployer" {
 # Production grants the same account permission to copy tested images into prod.
 # Its development writer grant also includes the download access needed for copying.
 # The account is managed in the dev state and must exist before applying prod.
+# Skipped in a prod-only deployment (shared_resources_environment = "prod"), where no dev state exists.
 resource "google_artifact_registry_repository_iam_member" "image_promoter" {
-  count = var.environment == "prod" ? 1 : 0
+  count = var.environment == "prod" && var.shared_resources_environment == "dev" ? 1 : 0
 
   project    = google_artifact_registry_repository.docker.project
   location   = google_artifact_registry_repository.docker.location

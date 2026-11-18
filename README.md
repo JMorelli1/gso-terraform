@@ -5,7 +5,7 @@ Terraform configuration for the GSO project's Google Cloud data infrastructure. 
 ## Repository structure
 
 - `bootstrap/`: Terraform state bucket, GitHub authentication, and plan/deployment permissions.
-- `infra/`: Cloud Storage buckets, BigQuery datasets, service accounts, and resource permissions.
+- `infra/`: Cloud Storage buckets, BigQuery datasets, Dataform, service accounts, and resource permissions. Dataform needs one-time manual setup: see [Dataform setup](context/dataform.md).
 - `airbyte/`: Local and managed Airbyte platform configurations.
 - `modules/service_accounts/`: reusable [service-account module](modules/service_accounts/README.md).
 - `.github/`: Terraform plan/deployment workflows and shared input generation.
@@ -37,6 +37,8 @@ Set these Actions configuration variables at repository level, with environment 
 | --- | --- |
 | `GCP_PROJECT_ID` | Google Cloud project ID |
 | `GCP_REGION` | Optional; defaults to `us-east1` |
+| `SHARED_RESOURCES_ENVIRONMENT` | Optional; `dev` (default) or `prod`. Which environment's state owns once-per-project resources (Dataform repository and token secret, Dataform WIF pool). Set to `prod` for a prod-only deployment |
+| `DATAFORM_GIT_REPOSITORY_URL` | Optional; HTTPS `.git` URL for the Dataform repository. Defaults to `https://github.com/Radioactive-Link/gso-data-platform.git` |
 | `GCP_INGESTION_BUCKET` | Ingestion bucket base name |
 | `GCP_UPLOADS_BUCKET` | Manual-upload bucket base name |
 | `TF_STATE_BUCKET` | Bootstrap output `state_bucket_name` |

@@ -10,6 +10,9 @@ locals {
       environment = var.environment
     }
   )
+
+  # Dev and prod share the project, so resources that exist once are owned by a single state.
+  owns_shared_resources = var.environment == var.shared_resources_environment
 }
 
 resource "google_project_service" "required" {
@@ -23,6 +26,8 @@ resource "google_project_service" "required" {
     "sts.googleapis.com",
     "run.googleapis.com",
     "iap.googleapis.com",
+    "dataform.googleapis.com",
+    "secretmanager.googleapis.com",
   ])
 
   project            = var.project_id
