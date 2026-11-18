@@ -46,6 +46,12 @@ module "service_accounts" {
       description   = "Runs this environment's Dataform release and workflow configurations in BigQuery"
       project_roles = ["roles/bigquery.jobUser"]
     }
+    worker_runtime = {
+      account_id    = "gso-worker-runtime"
+      display_name  = "GSO worker runtime"
+      description   = "Runs the Python worker job: reads uploads, loads raw/ODS data, and invokes Dataform."
+      project_roles = ["roles/bigquery.jobUser"]
+    }
     }, var.environment == "dev" ? {
     image_publisher = {
       account_id   = "gso-image-publisher"
@@ -166,6 +172,7 @@ resource "google_service_account_iam_member" "dataform_deployer_act_as" {
 resource "google_service_account_iam_member" "application_deployer" {
   for_each = toset([
     "frontend_runtime",
+    "worker_runtime",
     # "app_runtime", # Enable when deploying the backend.
   ])
   service_account_id = module.service_accounts.names[each.key]

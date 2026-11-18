@@ -38,6 +38,8 @@ jobs:
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
       TF_VAR_iap_oauth_client_id: ${{ secrets.IAP_OAUTH_CLIENT_ID }}
       TF_VAR_iap_oauth_client_secret: ${{ secrets.IAP_OAUTH_CLIENT_SECRET }}
+      TF_VAR_worker_airbyte_client_id: ${{ secrets.WORKER_AIRBYTE_CLIENT_ID }}
+      TF_VAR_worker_airbyte_client_secret: ${{ secrets.WORKER_AIRBYTE_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - name: Check IAP credentials

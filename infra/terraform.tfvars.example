@@ -7,6 +7,7 @@ uploads_bucket_name = "globally-unique-bucket-name-for-uploads"
 ingestion_bucket_name = "globally-unique-bucket-name-for-ingestion"
 # shared_resources_environment = "prod" # optional; set when deploying only prod
 # dataform_git_repository_url = "https://github.com/OWNER/REPOSITORY.git" # optional; defaults to the GSO data platform repository
+# worker_airbyte_connection_ids = "id1,id2" # optional
 data_github_repository_id = "some-numerical-id" # can be found with the github cli: gh api repos/<NAME>/<REPO> --jq .id
 
 # This is intentionally finite for a student project. Set to 0 only after reviewing cost and retention needs.
@@ -14,3 +15,6 @@ raw_table_expiration_days = 60
 
 # Supply OAuth credentials through TF_VAR_iap_oauth_client_id and
 # TF_VAR_iap_oauth_client_secret; do not commit them in tfvars files.
+#
+# Likewise supply the worker's Airbyte credentials through TF_VAR_worker_airbyte_client_id and
+# TF_VAR_worker_airbyte_client_secret.
