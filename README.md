@@ -6,6 +6,7 @@ Terraform configuration for the GSO project's Google Cloud data infrastructure. 
 
 - `bootstrap/`: Terraform state bucket, GitHub authentication, and plan/deployment permissions.
 - `infra/`: Cloud Storage buckets, BigQuery datasets, service accounts, and resource permissions.
+- `airbyte/`: Local and managed Airbyte platform configurations.
 - `modules/service_accounts/`: reusable [service-account module](modules/service_accounts/README.md).
 - `.github/`: Terraform plan/deployment workflows and shared input generation.
 

@@ -12,6 +12,8 @@ crash.*.log
 !*.tfvars.example
 # The following tfvars file is used to define the roles required by the GitHub Actions deployer identity.
 !roles.tfvars 
+!deployer-roles.tfvars
+!airbyte/example.tfvars
 
 # Never commit common local credential or service-account key files.
 credentials.json
