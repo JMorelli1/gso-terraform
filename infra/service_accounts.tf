@@ -40,6 +40,12 @@ module "service_accounts" {
       description   = "Allow GitHub Actions to execute Dataform pipelines in BigQuery"
       project_roles = ["roles/bigquery.jobUser"]
     }
+    dataform_runner = {
+      account_id    = "gso-dataform"
+      display_name  = "gso-dataform"
+      description   = "Runs this environment's Dataform release and workflow configurations in BigQuery"
+      project_roles = ["roles/bigquery.jobUser"]
+    }
     }, var.environment == "dev" ? {
     image_publisher = {
       account_id   = "gso-image-publisher"
@@ -116,6 +122,44 @@ resource "google_bigquery_dataset_iam_member" "dataform_ci_runner" {
   dataset_id = each.key
   role       = "roles/bigquery.dataEditor"
   member     = module.service_accounts.members["dataform_ci_runner"]
+}
+
+# Dataform workflow runs read source data from the raw dataset only.
+resource "google_bigquery_dataset_iam_member" "dataform_raw_viewer" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.gso_dataset_raw.dataset_id
+  role       = "roles/bigquery.dataViewer"
+  member     = module.service_accounts.members["dataform_runner"]
+}
+
+# Dataform workflow runs create and replace tables, views, and assertions in the datasets they target.
+resource "google_bigquery_dataset_iam_member" "dataform_target_editor" {
+  for_each = toset([
+    google_bigquery_dataset.gso_dataset_cleansed.dataset_id,
+    google_bigquery_dataset.gso_dataset_reporting.dataset_id,
+    google_bigquery_dataset.dataform_assertions.dataset_id,
+  ])
+
+  project    = var.project_id
+  dataset_id = each.key
+  role       = "roles/bigquery.dataEditor"
+  member     = module.service_accounts.members["dataform_runner"]
+}
+
+# The Dataform service agent mints tokens for the runner when executing workflows (strict act-as mode).
+resource "google_service_account_iam_member" "dataform_agent_token_creator" {
+  service_account_id = module.service_accounts.names["dataform_runner"]
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${local.dataform_service_agent}"
+
+  depends_on = [google_project_service_identity.dataform]
+}
+
+# The deployment identity must be able to act as the runner to attach it to a workflow configuration.
+resource "google_service_account_iam_member" "dataform_deployer_act_as" {
+  service_account_id = module.service_accounts.names["dataform_runner"]
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:gso-tf-deployer@${var.project_id}.iam.gserviceaccount.com"
 }
 
 # Permit the bootstrap deployment identity to attach only the application's runtime identities.

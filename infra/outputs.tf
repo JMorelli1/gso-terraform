@@ -62,6 +62,17 @@ output "dataform_ci_runner_service_account" {
   value       = module.service_accounts.emails["dataform_ci_runner"]
   description = "Email of the Dataform GitHub Actions CI runner"
 }
+
+output "dataform_runner_service_account" {
+  value       = module.service_accounts.emails["dataform_runner"]
+  description = "Identity that this environment's Dataform workflow configuration runs as."
+}
+
+output "dataform_workflow_config" {
+  value       = google_dataform_repository_workflow_config.environment.id
+  description = "Dataform workflow configuration for this environment."
+}
+
 output "application_url" {
   value       = google_cloud_run_v2_service.frontend.uri
   description = "IAP-protected Next.js URL."
