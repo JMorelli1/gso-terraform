@@ -13,9 +13,9 @@ module "service_accounts" {
 
   accounts = merge({
     frontend_runtime = {
-      account_id   = "gso-frontend-runtime"
-      display_name = "GSO frontend runtime"
-      description  = "Serves the dashboard without backend data permissions."
+      account_id    = "gso-frontend-runtime"
+      display_name  = "GSO frontend runtime"
+      description   = "Serves the dashboard without backend data permissions."
       project_roles = ["roles/bigquery.jobUser"]
     }
     airbyte_ingestion = {
