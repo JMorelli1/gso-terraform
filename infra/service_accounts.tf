@@ -87,6 +87,15 @@ resource "google_bigquery_dataset_iam_member" "app_reporting_viewer" {
   member     = module.service_accounts.members["frontend_runtime"]
 }
 
+# The application runtime service account can read from the cleansed dataset.
+# Since reporting is implemented as views off of cleansed, this is required too.
+resource "google_bigquery_dataset_iam_member" "app_cleansed_viewer" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.gso_dataset_cleansed.dataset_id
+  role       = "roles/bigquery.dataViewer"
+  member     = module.service_accounts.members["frontend_runtime"]
+}
+
 # The application runtime service account can write to the manual uploads bucket.
 resource "google_storage_bucket_iam_member" "app_upload_creator" {
   bucket = google_storage_bucket.manual_uploads.name
