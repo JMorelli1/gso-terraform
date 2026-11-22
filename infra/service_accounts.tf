@@ -13,14 +13,9 @@ module "service_accounts" {
 
   accounts = merge({
     frontend_runtime = {
-      account_id   = "gso-frontend-runtime"
-      display_name = "GSO frontend runtime"
-      description  = "Serves the dashboard without backend data permissions."
-    }
-    app_runtime = {
-      account_id    = "gso-app-runtime"
-      display_name  = "GSO backend runtime"
-      description   = "Runs application queries and handles manual uploads."
+      account_id    = "gso-frontend-runtime"
+      display_name  = "GSO frontend runtime"
+      description   = "Serves the dashboard without backend data permissions."
       project_roles = ["roles/bigquery.jobUser"]
     }
     airbyte_ingestion = {
@@ -33,6 +28,11 @@ module "service_accounts" {
       account_id   = "gso-airbyte-bucket-reader"
       display_name = "gso-airbyte-bucket-reader"
       description  = "Allow Airbyte to read from the ingestion bucket"
+    }
+    airbyte_ga4_reader = {
+      account_id   = "gso-airbyte-ga4-reader"
+      display_name = "gso-airbyte-ga4-reader"
+      description  = "Allow Airbyte to read GA4 data (permissions assigned externally)"
     }
     dataform_ci_runner = {
       account_id    = "gso-dataform-ci-runner"
@@ -95,21 +95,30 @@ resource "google_bigquery_dataset_iam_member" "app_reporting_viewer" {
   project    = var.project_id
   dataset_id = google_bigquery_dataset.gso_dataset_reporting.dataset_id
   role       = "roles/bigquery.dataViewer"
-  member     = module.service_accounts.members["app_runtime"]
+  member     = module.service_accounts.members["frontend_runtime"]
+}
+
+# The application runtime service account can read from the cleansed dataset.
+# Since reporting is implemented as views off of cleansed, this is required too.
+resource "google_bigquery_dataset_iam_member" "app_cleansed_viewer" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.gso_dataset_cleansed.dataset_id
+  role       = "roles/bigquery.dataViewer"
+  member     = module.service_accounts.members["frontend_runtime"]
 }
 
 # The application runtime service account can write to the manual uploads bucket.
 resource "google_storage_bucket_iam_member" "app_upload_creator" {
   bucket = google_storage_bucket.manual_uploads.name
   role   = "roles/storage.objectCreator"
-  member = module.service_accounts.members["app_runtime"]
+  member = module.service_accounts.members["frontend_runtime"]
 }
 
 # The application runtime service account can read from the manual uploads bucket.
 resource "google_storage_bucket_iam_member" "app_upload_viewer" {
   bucket = google_storage_bucket.manual_uploads.name
   role   = "roles/storage.objectViewer"
-  member = module.service_accounts.members["app_runtime"]
+  member = module.service_accounts.members["frontend_runtime"]
 }
 
 locals {
@@ -173,7 +182,6 @@ resource "google_service_account_iam_member" "application_deployer" {
   for_each = toset([
     "frontend_runtime",
     "worker_runtime",
-    # "app_runtime", # Enable when deploying the backend.
   ])
   service_account_id = module.service_accounts.names[each.key]
   role               = "roles/iam.serviceAccountUser"

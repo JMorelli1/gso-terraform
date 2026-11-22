@@ -43,19 +43,19 @@ output "manual_uploads_bucket_name" {
   description = "Private bucket for manual uploads and backups."
 }
 
-output "app_runtime_service_account" {
-  value       = module.service_accounts.emails["app_runtime"]
-  description = "Cloud Run backend identity for BigQuery queries and manual uploads."
-}
-
 output "frontend_runtime_service_account" {
   value       = module.service_accounts.emails["frontend_runtime"]
-  description = "Cloud Run frontend identity permitted to invoke the backend."
+  description = "Cloud Run frontend identity permitted to invoke the worker."
 }
 
 output "airbyte_ingestion_service_account" {
   value       = module.service_accounts.emails["airbyte_ingestion"]
   description = "Dedicated local Airbyte identity; Terraform does not create a key for it."
+}
+
+output "airbyte_ga4_read_service_account" {
+  value       = module.service_accounts.emails["airbyte_ga4_reader"]
+  description = "Email of the Airbyte GA4 data reader"
 }
 
 output "dataform_ci_runner_service_account" {
