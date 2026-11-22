@@ -44,6 +44,5 @@ resource "google_cloud_run_v2_service" "frontend" {
     google_project_service.required["run.googleapis.com"],
     google_project_service.required["iap.googleapis.com"],
     google_service_account_iam_member.application_deployer["frontend_runtime"],
-    # google_cloud_run_v2_service_iam_binding.backend_invoker,
   ]
 }
