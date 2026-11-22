@@ -53,6 +53,11 @@ output "airbyte_ingestion_service_account" {
   description = "Dedicated local Airbyte identity; Terraform does not create a key for it."
 }
 
+output "airbyte_ga4_read_service_account" {
+  value       = module.service_accounts.emails["airbyte_ga4_reader"]
+  description = "Email of the Airbyte GA4 data reader"
+}
+
 output "dataform_ci_runner_service_account" {
   value       = module.service_accounts.emails["dataform_ci_runner"]
   description = "Email of the Dataform GitHub Actions CI runner"
