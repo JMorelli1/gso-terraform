@@ -29,6 +29,11 @@ module "service_accounts" {
       display_name = "gso-airbyte-bucket-reader"
       description  = "Allow Airbyte to read from the ingestion bucket"
     }
+    airbyte_ga4_reader = {
+      account_id   = "gso-airbyte-ga4-reader"
+      display_name = "gso-airbyte-ga4-reader"
+      description  = "Allow Airbyte to read GA4 data (permissions assigned externally)"
+    }
     dataform_ci_runner = {
       account_id    = "gso-dataform-ci-runner"
       display_name  = "gso-dataform-ci-runner"
