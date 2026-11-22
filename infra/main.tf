@@ -28,6 +28,7 @@ resource "google_project_service" "required" {
     "iap.googleapis.com",
     "dataform.googleapis.com",
     "secretmanager.googleapis.com",
+    "analyticsdata.googleapis.com",
   ])
 
   project            = var.project_id
