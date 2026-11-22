@@ -27,7 +27,7 @@ resource "google_artifact_registry_repository" "docker" {
     id     = "keep-minimum-versions"
     action = "KEEP"
     most_recent_versions {
-      package_name_prefixes = ["gso-analytics-dashboard", "gso-data-platform"]
+      package_name_prefixes = ["gso-analytics-dashboard", "gso-data-platform", "worker"]
       keep_count            = 10
     }
   }

@@ -67,13 +67,15 @@ Terraform attaches your existing OAuth client to each environment's Cloud Run se
    | --- | --- |
    | `IAP_OAUTH_CLIENT_ID` | Full OAuth client ID ending in `.apps.googleusercontent.com` |
    | `IAP_OAUTH_CLIENT_SECRET` | Corresponding OAuth client secret |
+   | `WORKER_AIRBYTE_CLIENT_ID` | Airbyte Application client ID used by the worker job |
+   | `WORKER_AIRBYTE_CLIENT_SECRET` | Corresponding Airbyte client secret |
 
    Both plan and deployment workflows pass these directly as `TF_VAR_` environment variables. They are not written into the generated tfvars file. The same client may be used for both environments, or each may use its own client.
 
 3. Apply the bootstrap update with `roles.tfvars` before planning infrastructure. It adds `iap.webServices.getSettings` to the plan identity. The existing deployment role `roles/iap.admin` permits updating settings. Through Actions, run **Terraform bootstrap** from `main`, review the plan, then run with operation `apply`.
 4. Run **Terraform deployment** for the matching branch/environment. After deployment, open the service URL and sign in as a user listed in `application_users` in `infra/service_accounts.tf`.
 
-For local runs, export `TF_VAR_iap_oauth_client_id` and `TF_VAR_iap_oauth_client_secret` using your secure local secret mechanism before planning. Terraform validates missing or empty inputs. Do not put credentials in committed files or paste the secret into chat.
+For local runs, export `TF_VAR_iap_oauth_client_id`, `TF_VAR_iap_oauth_client_secret`, `TF_VAR_worker_airbyte_client_id`, and `TF_VAR_worker_airbyte_client_secret` using your secure local secret mechanism before planning. Terraform validates missing or empty inputs. Do not put credentials in committed files or paste the secret into chat.
 
 The pinned Google provider stores the OAuth secret in Terraform state and saved plans. Restrict access to the state bucket and plan files; `sensitive = true` only hides display output. Deployment removes its saved plan after completion. The client itself remains managed in Google Auth Platform; rotate its secret there and update the GitHub secret before deploying again.
 

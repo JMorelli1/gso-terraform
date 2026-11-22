@@ -24,6 +24,7 @@ OPTIONAL_VARIABLES = {
     "region": "GCP_REGION",
     "dataform_git_repository_url": "DATAFORM_GIT_REPOSITORY_URL",
     "shared_resources_environment": "SHARED_RESOURCES_ENVIRONMENT",
+    "worker_airbyte_connection_ids": "WORKER_AIRBYTE_CONNECTION_IDS",
 }
 
 
