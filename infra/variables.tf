@@ -91,3 +91,58 @@ variable "data_github_repository_id" {
   type        = string
   nullable    = false
 }
+
+variable "dataform_git_repository_url" {
+  description = "HTTPS URL of the Git repository the shared Dataform repository connects to. Only used by the state that owns shared resources (see shared_resources_environment)."
+  type        = string
+  default     = "https://github.com/Radioactive-Link/gso-data-platform.git"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^https://[^[:space:]]+\\.git$", var.dataform_git_repository_url))
+    error_message = "dataform_git_repository_url must be an HTTPS Git URL ending in .git; the GitHub token connection does not support SSH URLs."
+  }
+}
+
+variable "shared_resources_environment" {
+  description = "Environment whose state owns resources that exist once per project (Dataform repository, GitHub token secret, Dataform WIF pool). Use dev when both environments are deployed; use prod for a prod-only deployment."
+  type        = string
+  default     = "dev"
+  nullable    = false
+
+  validation {
+    condition     = contains(["dev", "prod"], var.shared_resources_environment)
+    error_message = "shared_resources_environment must be dev or prod."
+  }
+}
+
+variable "worker_airbyte_connection_ids" {
+  description = "Comma-separated Airbyte connection IDs the worker reports on and syncs by default (AIRBYTE_CONNECTION_IDS). Leave empty to omit the variable from the job."
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "worker_airbyte_client_id" {
+  description = "Airbyte Application client ID for the worker. Supply through TF_VAR_worker_airbyte_client_id; stored in Secret Manager and Terraform state."
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.worker_airbyte_client_id)) > 0
+    error_message = "Set a nonempty worker_airbyte_client_id."
+  }
+}
+
+variable "worker_airbyte_client_secret" {
+  description = "Airbyte Application client secret for the worker. Supply through TF_VAR_worker_airbyte_client_secret; stored in Secret Manager and Terraform state."
+  type        = string
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.worker_airbyte_client_secret)) > 0
+    error_message = "Set a nonempty worker_airbyte_client_secret."
+  }
+}

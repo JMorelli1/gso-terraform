@@ -13,14 +13,9 @@ module "service_accounts" {
 
   accounts = merge({
     frontend_runtime = {
-      account_id   = "gso-frontend-runtime"
-      display_name = "GSO frontend runtime"
-      description  = "Serves the dashboard without backend data permissions."
-    }
-    app_runtime = {
-      account_id    = "gso-app-runtime"
-      display_name  = "GSO backend runtime"
-      description   = "Runs application queries and handles manual uploads."
+      account_id    = "gso-frontend-runtime"
+      display_name  = "GSO frontend runtime"
+      description   = "Serves the dashboard without backend data permissions."
       project_roles = ["roles/bigquery.jobUser"]
     }
     airbyte_ingestion = {
@@ -34,10 +29,27 @@ module "service_accounts" {
       display_name = "gso-airbyte-bucket-reader"
       description  = "Allow Airbyte to read from the ingestion bucket"
     }
+    airbyte_ga4_reader = {
+      account_id   = "gso-airbyte-ga4-reader"
+      display_name = "gso-airbyte-ga4-reader"
+      description  = "Allow Airbyte to read GA4 data (permissions assigned externally)"
+    }
     dataform_ci_runner = {
       account_id    = "gso-dataform-ci-runner"
       display_name  = "gso-dataform-ci-runner"
       description   = "Allow GitHub Actions to execute Dataform pipelines in BigQuery"
+      project_roles = ["roles/bigquery.jobUser"]
+    }
+    dataform_runner = {
+      account_id    = "gso-dataform"
+      display_name  = "gso-dataform"
+      description   = "Runs this environment's Dataform release and workflow configurations in BigQuery"
+      project_roles = ["roles/bigquery.jobUser"]
+    }
+    worker_runtime = {
+      account_id    = "gso-worker-runtime"
+      display_name  = "GSO worker runtime"
+      description   = "Runs the Python worker job: reads uploads, loads raw/ODS data, and invokes Dataform."
       project_roles = ["roles/bigquery.jobUser"]
     }
     }, var.environment == "dev" ? {
@@ -83,21 +95,30 @@ resource "google_bigquery_dataset_iam_member" "app_reporting_viewer" {
   project    = var.project_id
   dataset_id = google_bigquery_dataset.gso_dataset_reporting.dataset_id
   role       = "roles/bigquery.dataViewer"
-  member     = module.service_accounts.members["app_runtime"]
+  member     = module.service_accounts.members["frontend_runtime"]
+}
+
+# The application runtime service account can read from the cleansed dataset.
+# Since reporting is implemented as views off of cleansed, this is required too.
+resource "google_bigquery_dataset_iam_member" "app_cleansed_viewer" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.gso_dataset_cleansed.dataset_id
+  role       = "roles/bigquery.dataViewer"
+  member     = module.service_accounts.members["frontend_runtime"]
 }
 
 # The application runtime service account can write to the manual uploads bucket.
 resource "google_storage_bucket_iam_member" "app_upload_creator" {
   bucket = google_storage_bucket.manual_uploads.name
   role   = "roles/storage.objectCreator"
-  member = module.service_accounts.members["app_runtime"]
+  member = module.service_accounts.members["frontend_runtime"]
 }
 
 # The application runtime service account can read from the manual uploads bucket.
 resource "google_storage_bucket_iam_member" "app_upload_viewer" {
   bucket = google_storage_bucket.manual_uploads.name
   role   = "roles/storage.objectViewer"
-  member = module.service_accounts.members["app_runtime"]
+  member = module.service_accounts.members["frontend_runtime"]
 }
 
 locals {
@@ -118,25 +139,54 @@ resource "google_bigquery_dataset_iam_member" "dataform_ci_runner" {
   member     = module.service_accounts.members["dataform_ci_runner"]
 }
 
+# Dataform workflow runs read source data from the raw dataset only.
+resource "google_bigquery_dataset_iam_member" "dataform_raw_viewer" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.gso_dataset_raw.dataset_id
+  role       = "roles/bigquery.dataViewer"
+  member     = module.service_accounts.members["dataform_runner"]
+}
+
+# Dataform workflow runs create and replace tables, views, and assertions in the datasets they target.
+resource "google_bigquery_dataset_iam_member" "dataform_target_editor" {
+  for_each = toset([
+    google_bigquery_dataset.gso_dataset_cleansed.dataset_id,
+    google_bigquery_dataset.gso_dataset_reporting.dataset_id,
+    google_bigquery_dataset.dataform_assertions.dataset_id,
+  ])
+
+  project    = var.project_id
+  dataset_id = each.key
+  role       = "roles/bigquery.dataEditor"
+  member     = module.service_accounts.members["dataform_runner"]
+}
+
+# The Dataform service agent mints tokens for the runner when executing workflows (strict act-as mode).
+resource "google_service_account_iam_member" "dataform_agent_token_creator" {
+  service_account_id = module.service_accounts.names["dataform_runner"]
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${local.dataform_service_agent}"
+
+  depends_on = [google_project_service_identity.dataform]
+}
+
+# The deployment identity must be able to act as the runner to attach it to a workflow configuration.
+resource "google_service_account_iam_member" "dataform_deployer_act_as" {
+  service_account_id = module.service_accounts.names["dataform_runner"]
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:gso-tf-deployer@${var.project_id}.iam.gserviceaccount.com"
+}
+
 # Permit the bootstrap deployment identity to attach only the application's runtime identities.
 resource "google_service_account_iam_member" "application_deployer" {
   for_each = toset([
     "frontend_runtime",
-    # "app_runtime", # Enable when deploying the backend.
+    "worker_runtime",
   ])
   service_account_id = module.service_accounts.names[each.key]
   role               = "roles/iam.serviceAccountUser"
   member             = "serviceAccount:gso-tf-deployer@${var.project_id}.iam.gserviceaccount.com"
 }
-
-# Authoritative service-level invocation policies. Review inherited grants too.
-# resource "google_cloud_run_v2_service_iam_binding" "backend_invoker" {
-#   project  = var.project_id
-#   location = var.region
-#   name     = google_cloud_run_v2_service.backend.name
-#   role     = "roles/run.invoker"
-#   members  = [module.service_accounts.members["frontend_runtime"]]
-# }
 
 # Create the IAP service agent once before applying.
 resource "google_cloud_run_v2_service_iam_binding" "frontend_iap_invoker" {

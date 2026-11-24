@@ -71,11 +71,31 @@ resource "google_artifact_registry_repository_iam_member" "image_publisher" {
   }
 }
 
+# GitHub can update the existing dev frontend and attach its runtime identity.
+resource "google_cloud_run_v2_service_iam_member" "frontend_image_deployer" {
+  count = local.image_publishing_enabled ? 1 : 0
+
+  project  = google_cloud_run_v2_service.frontend.project
+  location = google_cloud_run_v2_service.frontend.location
+  name     = google_cloud_run_v2_service.frontend.name
+  role     = "roles/run.developer"
+  member   = module.service_accounts.members["image_publisher"]
+}
+
+resource "google_service_account_iam_member" "frontend_image_deployer" {
+  count = local.image_publishing_enabled ? 1 : 0
+
+  service_account_id = module.service_accounts.names["frontend_runtime"]
+  role               = "roles/iam.serviceAccountUser"
+  member             = module.service_accounts.members["image_publisher"]
+}
+
 # Production grants the same account permission to copy tested images into prod.
 # Its development writer grant also includes the download access needed for copying.
 # The account is managed in the dev state and must exist before applying prod.
+# Skipped in a prod-only deployment (shared_resources_environment = "prod"), where no dev state exists.
 resource "google_artifact_registry_repository_iam_member" "image_promoter" {
-  count = var.environment == "prod" ? 1 : 0
+  count = var.environment == "prod" && var.shared_resources_environment == "dev" ? 1 : 0
 
   project    = google_artifact_registry_repository.docker.project
   location   = google_artifact_registry_repository.docker.location

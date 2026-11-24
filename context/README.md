@@ -28,6 +28,7 @@ The `region` input defaults to `us-east1` and sets bucket and dataset locations.
 | Airbyte BigQuery writer | Creates BigQuery jobs and edits the raw dataset. |
 | Airbyte bucket reader | Reads objects in both ingestion and manual-upload buckets. |
 | Application runtime | Creates BigQuery jobs, reads reporting data, and creates/reads manual-upload objects. |
+| Worker runtime | Runs the `gso-worker-<env>` Cloud Run job: creates BigQuery jobs, edits the raw and ODS datasets, reads manual-upload objects, compiles and invokes Dataform workflows as `gso-dataform-<env>`, and reads its Airbyte secrets. The Next.js runtime can start the job with args overrides. See `infra/worker_service.tf`. |
 
 GitHub uses separate Workload Identity Federation pools and service accounts for planning and deployment. Deployment authentication requires the configured repository and either `dev` with `development` or `main` with `production`.
 
