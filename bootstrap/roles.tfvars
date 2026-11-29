@@ -1,6 +1,7 @@
 terraform_deployer_roles = [
   "roles/artifactregistry.admin",
   "roles/bigquery.admin",
+  "roles/cloudscheduler.admin",
   "roles/dataform.admin",
   "roles/iap.admin",
   "roles/run.admin",
@@ -17,6 +18,8 @@ terraform_plan_roles = [
   "artifactregistry.repositories.getIamPolicy",
   "bigquery.datasets.get",
   "bigquery.datasets.getIamPolicy",
+  "cloudscheduler.jobs.fullView",
+  "cloudscheduler.jobs.get",
   "dataform.releaseConfigs.get",
   "dataform.repositories.get",
   "dataform.repositories.getIamPolicy",

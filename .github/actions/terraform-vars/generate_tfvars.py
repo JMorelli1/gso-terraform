@@ -55,6 +55,12 @@ def main():
         if value:
             terraform_variables[terraform_name] = value
 
+    worker_schedule_enabled = github_variables.get("WORKER_SCHEDULE_ENABLED", "")
+    if worker_schedule_enabled:
+        if worker_schedule_enabled not in ("true", "false"):
+            raise SystemExit("WORKER_SCHEDULE_ENABLED must be 'true' or 'false'.")
+        terraform_variables["worker_schedule_enabled"] = worker_schedule_enabled == "true"
+
     # Terraform automatically loads this file when run with -chdir=infra.
     destination = Path(os.environ["GITHUB_WORKSPACE"]) / "infra/github.auto.tfvars.json"
     destination.write_text(
