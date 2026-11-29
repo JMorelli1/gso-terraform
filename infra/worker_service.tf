@@ -2,8 +2,8 @@
 # Python worker (Cloud Run job)                                                        #
 #                                                                                      #
 # The worker serves no endpoint. Each execution is started with container args         #
-# overrides (CLI subcommands), by the Next.js app through the Cloud Run Admin API and, #
-# later, by Cloud Scheduler for reconciliation.                                        #
+# overrides (CLI subcommands), by the Next.js app through the Cloud Run Admin API or   #
+# by Cloud Scheduler for daily reconciliation when worker_schedule_enabled is set.   #
 #                                                                                      #
 # Runtime identity gso-worker-runtime-<env> can:                                       #
 #   - read objects in the manual uploads bucket                                        #

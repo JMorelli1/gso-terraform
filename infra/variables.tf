@@ -116,6 +116,13 @@ variable "shared_resources_environment" {
   }
 }
 
+variable "worker_schedule_enabled" {
+  description = "Create the daily 01:00 EST Cloud Scheduler trigger for this environment's worker."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "worker_airbyte_connection_ids" {
   description = "Comma-separated Airbyte connection IDs the worker reports on and syncs by default (AIRBYTE_CONNECTION_IDS). Leave empty to omit the variable from the job."
   type        = string

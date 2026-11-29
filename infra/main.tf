@@ -19,6 +19,7 @@ resource "google_project_service" "required" {
   for_each = toset([
     "artifactregistry.googleapis.com",
     "bigquery.googleapis.com",
+    "cloudscheduler.googleapis.com",
     "iam.googleapis.com",
     "storage.googleapis.com",
     "cloudresourcemanager.googleapis.com",

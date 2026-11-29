@@ -46,6 +46,7 @@ Set these Actions configuration variables at repository level, with environment 
 | `GCP_PLAN_SERVICE_ACCOUNT` | Bootstrap output `github_plan_service_account` |
 | `GCP_DEPLOY_WIF_PROVIDER` | Bootstrap output `github_deploy_workload_identity_provider` |
 | `GCP_DEPLOY_SERVICE_ACCOUNT` | Bootstrap output `github_deployer_service_account` |
+| `WORKER_SCHEDULE_ENABLED` | Optional environment-level variable. Set to `true` to enable the daily worker schedule. Omit it or set it to `false` to disable the schedule. |
 
 Data-bucket names receive a `-dev` or `-prod` suffix; supply base names without it. `TF_STATE_BUCKET` is the full state-bucket name.
 
@@ -94,6 +95,17 @@ To deploy, open **Actions → Terraform deployment**, select the matching branch
 
 Plans refresh live resources and use state locking. Deployment runs are serialized per environment. If a saved plan becomes stale, rerun the deployment.
 
+## Daily worker schedule
+
+Cloud Scheduler runs `report_airbyte` on the environment's Cloud Run worker every day at **01:00 EST (UTC−05:00)**. The worker records Airbyte syncs and refreshes Dataform alongside the existing production Dataform schedules. Scheduler retries are disabled. Cloud Scheduler can still deliver a trigger more than once.
+
+1. Run **Terraform bootstrap** from `main` to apply the Scheduler deployment and plan permissions in `bootstrap/roles.tfvars`.
+2. Before enabling an environment, confirm that its Cloud Run job uses the deployed worker image, that its Airbyte connection IDs and credentials are configured, and that its Dataform workflow can run. Check the deployed Airbyte schedules and recent completion times to confirm the syncs finish before the worker runs throughout the year. Keep the schedule disabled if the prerequisites are unmet.
+3. Set `WORKER_SCHEDULE_ENABLED=true` in the `development` GitHub environment and run **Terraform deployment** from `dev`. After the first scheduled run, check Scheduler logs for dispatch, Cloud Run for a successful `report_airbyte` execution, and the ODS `job` table for the expected Airbyte records and a successful Dataform validation record.
+4. After development passes, repeat the prerequisite checks, enablement, and first-run verification in the `production` environment using `main`.
+
+To roll back, set `WORKER_SCHEDULE_ENABLED=false` in the affected GitHub environment and rerun **Terraform deployment**. Terraform removes that environment's schedule, its dedicated service account, and its IAM bindings.
+
 ## Local use
 
 Use Terraform `>= 1.8, < 2.0` (workflows use `1.8.5`) and the Google Cloud CLI. Copy `infra/terraform.tfvars.example` to `infra/terraform.tfvars` and set the project, environment, and bucket base names.
@@ -122,4 +134,4 @@ Do not commit state, saved plans, local variable files, or credentials.
 2. Add its GitHub mapping in [generate_tfvars.py](.github/actions/terraform-vars/generate_tfvars.py) and configure the corresponding Actions variable.
 3. Update [terraform.tfvars.example](infra/terraform.tfvars.example) as needed.
 
-Both workflows use the same mapping. Convert non-string inputs to the appropriate Python types before JSON serialization; current mappings handle strings.
+Both workflows use the same generator. Convert non-string inputs to the appropriate Python types before JSON serialization.
