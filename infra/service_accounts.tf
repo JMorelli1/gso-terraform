@@ -58,6 +58,12 @@ module "service_accounts" {
       display_name = "GSO application image publisher"
       description  = "Publishes application images to gso-docker-dev and promotes recorded digests to gso-docker-prod."
     }
+    } : {}, var.worker_schedule_enabled ? {
+    worker_scheduler = {
+      account_id   = "gso-worker-scheduler"
+      display_name = "GSO worker scheduler"
+      description  = "Starts the daily Airbyte reporting execution of this environment's worker job."
+    }
   } : {})
 
   depends_on = [google_project_service.required]
