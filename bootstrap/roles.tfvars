@@ -32,6 +32,7 @@ terraform_plan_roles = [
   "run.services.getIamPolicy",
   "secretmanager.secrets.get",
   "secretmanager.secrets.getIamPolicy",
+  "secretmanager.versions.get",
   "iam.serviceAccounts.get",
   "iam.serviceAccounts.getIamPolicy",
   "iam.workloadIdentityPools.get",
