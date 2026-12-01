@@ -132,10 +132,11 @@ locals {
     google_bigquery_dataset.gso_dataset_raw.dataset_id,
     google_bigquery_dataset.gso_dataset_cleansed.dataset_id,
     google_bigquery_dataset.gso_dataset_reporting.dataset_id,
+    google_bigquery_dataset.dataform_assertions.dataset_id,
   ])
 }
 
-# Dataform in CI runs can view and edit data in every analytical dataset
+# The Dataform CI runner can edit analytical datasets and write assertion views.
 resource "google_bigquery_dataset_iam_member" "dataform_ci_runner" {
   for_each = local.analytics_dataset_ids
 
